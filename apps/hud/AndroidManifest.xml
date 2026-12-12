@@ -1,9 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.majkeylab.airwave" android:versionCode="1" android:versionName="1.5">
+    package="com.majkeylab.airwave" android:versionCode="1" android:versionName="1.6">
     <uses-sdk android:minSdkVersion="16" android:targetSdkVersion="16"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application android:allowBackup="false" android:label="Airwave Local" android:icon="@android:drawable/ic_menu_mapmode"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+        <provider android:name=".DisplayTheme" android:authorities="com.majkeylab.airwave.display"
+            android:exported="true" android:grantUriPermissions="false"/>
         <activity android:name=".Hud" android:screenOrientation="landscape" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

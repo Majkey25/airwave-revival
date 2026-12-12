@@ -13,6 +13,9 @@ final class Trip {
     private static final byte[] HEADER = {8, (byte)128, (byte)193, (byte)194, 67, 68, 69, 6, 71};
     final double[] latitude, longitude;
     final long[] time;
+    final int[] height, speed;
+    int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+    long gain, loss;
     final byte[] raw;
     int count, peak;
     double distanceKm;
@@ -26,6 +29,8 @@ final class Trip {
         latitude = new double[capacity];
         longitude = new double[capacity];
         time = new long[capacity];
+        height = new int[capacity];
+        speed = new int[capacity];
         try {
             decode(null);
         } catch (DateTimeException e) {
@@ -84,6 +89,17 @@ final class Trip {
                 latitude[i] = lat;
                 longitude[i] = lon;
                 time[i] = when.toEpochSecond(ZoneOffset.UTC);
+                height[i] = elevation;
+                this.speed[i] = speed;
+                if (elevation != -10000) {
+                    high = Math.max(high, elevation);
+                    low = Math.min(low, elevation);
+                    if (!startsSegment(i) && height[i-1] != -10000) {
+                        int delta = elevation - height[i-1];
+                        gain += Math.max(0, delta);
+                        loss += Math.max(0, -delta);
+                    }
+                }
                 peak = Math.max(peak, speed);
                 if (!startsSegment(i)) distanceKm += stepKm(i);
                 count++;

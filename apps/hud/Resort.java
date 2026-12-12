@@ -5,6 +5,7 @@ import android.graphics.*;
 import android.location.Location;
 import android.util.JsonReader;
 import android.view.KeyEvent;
+import com.majkeylab.airwavemap.TrailStyle;
 import java.io.*;
 import java.util.*;
 import org.json.*;
@@ -12,7 +13,8 @@ import org.json.*;
 final class Resort {
     private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final List<Path> pistes = new ArrayList<Path>();
-    private final List<Integer> colors = new ArrayList<Integer>();
+    private final List<Integer> grades = new ArrayList<Integer>();
+    private final TrailStyle trails = new TrailStyle();
     private final Path lifts = new Path();
     private final RectF area = new RectF();
     private final Matrix transform = new Matrix();
@@ -68,10 +70,7 @@ final class Resort {
             }
             if (!lift) {
                 pistes.add(path);
-                String grade = way.getString(1);
-                colors.add(grade.equals("easy") ? 0 : grade.equals("novice") ? 1 :
-                    grade.equals("intermediate") ? 2 : grade.equals("advanced") || grade.equals("expert") ?
-                    3 : 4);
+                grades.add(TrailStyle.grade(way.getString(1)));
             }
         }
         if (area.isEmpty()) throw new JSONException("Empty map bounds");
@@ -124,24 +123,6 @@ final class Resort {
         beginMove(motion);
     }
 
-    private static final int[] NIGHT = {0xff63ed7c, 0xffb7ff99, 0xffff6666, Color.WHITE, 0xffb5b5b5};
-    private static final int[] DAY = {0xff007430, 0xff537000, 0xffc91b1b, Color.BLACK, 0xff626262};
-
-    private void viewport(Canvas c, Panel panel) {
-        // Project the visible part of the resort into the small north-up locator.
-        float sx = 46 / (area.width() * lastScale), sy = 21 / (area.height() * lastScale);
-        float x = 181 - (area.left * lastScale + lastX) * sx;
-        float y = 5 - (area.top * lastScale + lastY) * sy;
-        brush.setColor(panel.muted);
-        brush.setStyle(Paint.Style.STROKE);
-        brush.setStrokeWidth(1.5f);
-        c.drawRect(181, 5, 227, 26, brush);
-        brush.setStyle(Paint.Style.FILL);
-        brush.setColor(panel.accent);
-        c.drawRect(Math.max(181, x), Math.max(5, y + 32*sy),
-                Math.min(227, x + 428*sx), Math.min(26, y + 240*sy), brush);
-    }
-
     boolean draw(Canvas c, Location pos, Panel panel, String gpsState) {
         float factor = Math.min(405 / area.width(), 188 / area.height()) * (1 << zoom);
         float px = pos == null ? 0 : x(pos.getLongitude());
@@ -162,18 +143,12 @@ final class Resort {
         c.save();
         c.clipRect(0,32,428,240);
         c.concat(transform);
-        brush.setStyle(Paint.Style.STROKE);
-        brush.setStrokeJoin(Paint.Join.ROUND);
-        boolean dark = panel.background == Color.BLACK;
-        int[] palette = dark ? NIGHT : DAY;
-        brush.setStrokeWidth((zoom == 0 ? 2.2f : 3.2f) / factor);
+        boolean light = panel.background == Color.WHITE;
+        float width = zoom == 0 ? 2.2f : 3.2f;
         for (int i = 0; i < pistes.size(); i++) {
-            brush.setColor(palette[colors.get(i)]);
-            c.drawPath(pistes.get(i),brush);
+            trails.draw(c,brush,pistes.get(i),grades.get(i),light,1/factor,width);
         }
-        brush.setColor(dark ? 0xffffd253 : 0xff9d5900);
-        brush.setStrokeWidth(1.7f / factor);
-        c.drawPath(lifts,brush);
+        trails.draw(c,brush,lifts,TrailStyle.LIFT,light,1/factor,width);
         brush.setStyle(Paint.Style.FILL);
         brush.setTextSize(15 / factor);
         List<RectF> used = new ArrayList<RectF>();
@@ -199,10 +174,9 @@ final class Resort {
             c.drawCircle(px,py,5/factor,brush);
         }
         c.restore();
-        if (zoomed()) viewport(c, panel);
         brush.setColor(panel.foreground);
         brush.setTextSize(20);
-        int titleWidth = zoomed() ? 164 : 226;
+        int titleWidth = 226;
         if (panel.charging) {
             titleWidth -= 24;
             panel.drawBolt(c, titleWidth + 21, 16);

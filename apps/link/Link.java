@@ -3,6 +3,8 @@ package com.majkeylab.airwavelink;
 import android.app.Activity;
 import android.bluetooth.*;
 import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
 import android.graphics.*;
 import android.os.*;
 import android.view.*;
@@ -21,6 +23,27 @@ public final class Link extends Activity {
     private String title, hint;
     private View screen;
     private Session session;
+    private int accent = 0xff84ff49, background = Color.BLACK, foreground = Color.WHITE;
+
+    private int displayTheme() {
+        try (Cursor cursor = getContentResolver().query(
+                Uri.parse("content://com.majkeylab.airwave.display/theme"),null,null,null,null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int theme=cursor.getInt(0);
+                if (theme>=0 && theme<=3) return theme;
+            }
+        } catch (RuntimeException unavailable) { /* Link also works without the dashboard. */ }
+        return -1;
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        int theme=displayTheme();
+        background=theme==3?Color.WHITE:Color.BLACK;
+        foreground=theme==3?Color.BLACK:Color.WHITE;
+        accent=theme<=0?0xff84ff49:theme==1?0xffff5555:foreground;
+        screen.invalidate();
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -102,7 +125,7 @@ public final class Link extends Activity {
             session = new Session(picking ? files.get(trip) : null);
             message("Waiting for phone", picking ? "Tap Receive trip on phone" : "Connect from Music on phone");
             screen.setKeepScreenOn(true);
-            ui.postDelayed(session.timeout, 120000);
+            ui.postDelayed(session.timeout, TripTransfer.IDLE_MS);
             new Thread(session, "Airwave Link").start();
         }
     }
@@ -190,6 +213,7 @@ public final class Link extends Activity {
                             || (peer != null && !peer.equals(device))) continue;
                     peer = device;
                     OutputStream out = next.getOutputStream();
+                    InputStream requests = next.getInputStream();
                     out.write(0);
                     out.flush();
                     ui.post(() -> {
@@ -200,9 +224,17 @@ public final class Link extends Activity {
                         screen.setKeepScreenOn(false);
                         message("Music connected", "<< Previous    OK Play / pause    >> Next");
                     });
+                    boolean requested=false;
                     while (!cancelled) {
-                        Integer key = keys.poll(5, TimeUnit.SECONDS);
+                        Integer key = keys.poll(requested?5000:700, TimeUnit.MILLISECONDS);
                         if (cancelled || (key != null && key < 0)) return;
+                        if (!requested) {
+                            requested=true;
+                            if (requests.available()>0 && requests.read()==TripTransfer.THEME_REQUEST) {
+                                int theme=displayTheme();
+                                if (theme>=0) out.write(TripTransfer.THEME_BASE+theme);
+                            }
+                        }
                         out.write(key == null ? 0 : key);
                         out.flush();
                     }
@@ -235,8 +267,6 @@ public final class Link extends Activity {
                     return;
                 }
                 client = listener.accept();
-                listener.close();
-                listener = null;
                 if (cancelled || !paired.contains(client.getRemoteDevice())) throw new IOException("Pair first");
                 OutputStream out = client.getOutputStream();
                 sendTrip(out);
@@ -252,6 +282,8 @@ public final class Link extends Activity {
             ui.post(() -> {
                 if (session != this) return;
                 confirming = true;
+                ui.removeCallbacks(timeout);
+                ui.postDelayed(timeout, TripTransfer.IDLE_MS);
                 message("Send to " + code + "?", "Match phone code   •   OK to send");
             });
             approval.await();
@@ -262,7 +294,15 @@ public final class Link extends Activity {
                 return;
             }
             if (cancelled) return;
-            TripTransfer.send(out, data);
+            TripTransfer.send(out, data, percent -> ui.post(() -> {
+                if (session != this) return;
+                ui.removeCallbacks(timeout);
+                ui.postDelayed(timeout, TripTransfer.IDLE_MS);
+                message(percent == 100 ? "Waiting for receipt" : "Sending   " + percent + "%",
+                    "Keep both devices nearby");
+            }));
+            int theme=displayTheme();
+            if (theme>=0) { out.write(TripTransfer.THEME_BASE+theme); out.flush(); }
             try {
                 if (in.read() != TripTransfer.SAVED) throw new IOException("No receipt");
             } catch (IOException missing) {
@@ -275,7 +315,6 @@ public final class Link extends Activity {
 
     private final class Screen extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private static final int GREEN = 0xff84ff49;
 
         Screen() { super(Link.this); }
         private void line(Canvas canvas, String text, int x, int y, int size, int color) {
@@ -286,24 +325,25 @@ public final class Link extends Activity {
         }
         @Override protected void onDraw(Canvas canvas) {
             canvas.scale(getWidth()/428f, getHeight()/240f);
-            canvas.drawColor(Color.BLACK);
+            canvas.drawColor(background);
+            int muted=background==Color.BLACK?0xffc7ccc5:0xff373737;
             if (music) {
-                line(canvas, "MUSIC", 22, 38, 21, GREEN);
-                line(canvas, "Connected", 294, 38, 19, GREEN);
+                line(canvas, "MUSIC", 22, 38, 21, accent);
+                line(canvas, "Connected", 294, 38, 19, accent);
                 paint.setTextAlign(Paint.Align.CENTER);
-                line(canvas, "<<", 69, 132, 46, Color.WHITE);
-                line(canvas, "OK", 214, 132, 46, GREEN);
-                line(canvas, ">>", 359, 132, 46, Color.WHITE);
-                line(canvas, "Previous", 69, 178, 21, 0xffc7ccc5);
-                line(canvas, "Play / pause", 214, 178, 21, Color.WHITE);
-                line(canvas, "Next", 359, 178, 21, 0xffc7ccc5);
+                line(canvas, "<<", 69, 132, 46, foreground);
+                line(canvas, "OK", 214, 132, 46, accent);
+                line(canvas, ">>", 359, 132, 46, foreground);
+                line(canvas, "Previous", 69, 178, 21, muted);
+                line(canvas, "Play / pause", 214, 178, 21, foreground);
+                line(canvas, "Next", 359, 178, 21, muted);
                 paint.setTextAlign(Paint.Align.LEFT);
                 return;
             }
-            line(canvas, picking ? "TRIPS   /   UTC" : "AIRWAVE   /   LINK", 23, 36, 20, GREEN);
+            line(canvas, picking ? "TRIPS   /   UTC" : "AIRWAVE   /   LINK", 23, 36, 20, accent);
             if (title != null) {
-                line(canvas, title, 22, 126, 36, Color.WHITE);
-                line(canvas, hint, 23, 172, 21, 0xffb9bdb6);
+                line(canvas, title, 22, 126, 36, foreground);
+                line(canvas, hint, 23, 172, 21, muted);
                 return;
             }
             int selected = picking ? trip : item;
@@ -312,11 +352,11 @@ public final class Link extends Activity {
             for (int i = start; i < Math.min(start+3,count); i++) {
                 int top = 52 + (i-start)*60;
                 if (i == selected) {
-                    paint.setColor(GREEN);
+                    paint.setColor(accent);
                     canvas.drawRect(15,top,413,top+55,paint);
                 }
                 line(canvas, picking ? dates.get(i) : MENU[i], 28, top+38, 27,
-                    i == selected ? Color.BLACK : Color.WHITE);
+                    i == selected ? background : foreground);
             }
         }
     }

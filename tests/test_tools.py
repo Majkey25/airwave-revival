@@ -7,7 +7,9 @@ from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import atlas
 import capture
+import mirror
 import resort
 import ski_data
 import trips
@@ -15,6 +17,23 @@ import trips
 
 def setUpModule() -> None:
     (ROOT / ".reference/tmp").mkdir(parents=True, exist_ok=True)
+
+
+class ScreenTests(unittest.TestCase):
+    def test_snow2_shell_newlines_and_damaged_frame(self) -> None:
+        image = (ROOT / "docs" / "speed.png").read_bytes()
+        self.assertEqual(mirror.frame(image), image)
+        self.assertEqual(mirror.frame(image.replace(b"\n", b"\r\n")), image)
+        for invalid in (image[:-1], image + b"junk", image[:42] + b"!" + image[43:]):
+            with self.assertRaises(ValueError):
+                mirror.frame(invalid)
+
+    def test_controls_cannot_execute_arbitrary_keys(self) -> None:
+        self.assertEqual(mirror.action(21), ["input", "keyevent", "21"])
+        self.assertEqual(mirror.action(100)[-1], "com.majkeylab.airwave/.Hud")
+        for code in (0, 3, 26, 255):
+            with self.assertRaises(ValueError):
+                mirror.action(code)
 
 
 class TripTests(unittest.TestCase):
@@ -91,7 +110,17 @@ class MapTests(unittest.TestCase):
                     "properties": {
                         "name": "Ridge",
                         "status": state,
-                        "skiAreas": [{"properties": {"name": area}}],
+                        "skiAreas": [
+                            {
+                                "properties": {
+                                    "name": area,
+                                    "id": area,
+                                    "status": "operating",
+                                    "activities": ["downhill"],
+                                }
+                            }
+                        ],
+                        "places": [{"iso3166_1Alpha2": "AT"}],
                         "uses": [use],
                         "difficulty": "easy",
                         "liftType": "gondola",
@@ -120,9 +149,16 @@ class MapTests(unittest.TestCase):
             data = json.loads(ski_data.extract(folder, areas)["test"])
             self.assertEqual([row[0] for row in data["lines"]], ["piste", "lift"])
             self.assertEqual(data["points"], [["station", "Ridge 900 m", [15, 50]]])
+            worldwide = atlas.collect(folder)
+            self.assertEqual(set(worldwide), {"Ridge", "Elsewhere"})
+            ridge = worldwide["Ridge"]
+            self.assertEqual((ridge.country, ridge.runs, ridge.lifts), ("AT", 1, 1))
+            self.assertEqual(worldwide["Elsewhere"].lifts, 0)
             lifts.write_text(header + active + "\n")
             with self.assertRaisesRegex(ValueError, "Truncated"):
                 ski_data.extract(folder, areas)
+            with self.assertRaisesRegex(ValueError, "Truncated"):
+                atlas.collect(folder)
             lifts.write_text(header + "]}\n")
             with self.assertRaisesRegex(ValueError, "missing lifts"):
                 ski_data.extract(folder, areas)

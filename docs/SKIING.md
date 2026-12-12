@@ -16,7 +16,7 @@
 | Menu | Select **Map** to list resorts. Choose with Up or Down, then Select to save and open. Back cancels browsing. |
 | Menu settings | Up or Down picks a row. Left, Right or OK changes a setting. Use OK to open Airwave Link if installed. Back returns to speed. |
 | Map at 1× | Up or Down switches resorts. Select zooms in. Left, Right or Back returns to speed. |
-| Zoomed map | All four arrows pan. Select cycles 2×, 4×, 8× and 1×. Back returns straight to 1×. The small box above the map shows the visible area. |
+| Zoomed map | All four arrows pan. Select cycles 2×, 4×, 8× and 1×. Back returns straight to 1×. The number at the right shows magnification. |
 
 Speed styles are **Combined**, **Digits** and **Dial**. Compass styles are **Needle**, **Ribbon** and **Bearing**. The arrow points toward magnetic north. Test away from metal and electronics before trusting a bearing. Choose black with green, red or white accents, or white with black. Turning Motion off keeps the readings live.
 
@@ -26,7 +26,7 @@ The lightning bolt means the HUD reports active charging. A small stopwatch besi
 
 ## Maps
 
-Schladming, Jasná, Klínovec, Kronplatz and part of Špindlerův Mlýn work offline. North is up. Amber lines are lifts. Pale green and green indicate novice and easy, red intermediate, white or black advanced and expert, gray other or unknown. Signs at the resort take priority. Selected lift labels appear from 4×. The position dot needs a fresh GPS fix inside the selected map. **Outside** means the fix is beyond the map bounds.
+Schladming, Jasná, Klínovec, Kronplatz and part of Špindlerův Mlýn work offline. North is up. Lifts are dashed amber. Solid blue lines indicate novice and easy pistes, red intermediate, black with white edges advanced and expert, gray other or unknown. Signs at the resort take priority. Selected lift labels appear from 4×. The position dot needs a fresh GPS fix inside the selected map. **Outside** means the fix is beyond the map bounds.
 
 ## After skiing
 

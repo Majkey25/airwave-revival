@@ -5,7 +5,7 @@
 [![Code license](https://img.shields.io/badge/code-MIT-292e29)](LICENSE)
 [![Map license](https://img.shields.io/badge/maps-ODbL%201.0-45612e)](maps/LICENSE.md)
 
-**Use Oakley Airwave 1.5 goggles offline.** Read speed and magnetic heading, browse five ski areas with the glove remote and take a recorded trip home as GPX. The original Recon dashboard stays available. No account, root, firmware flash or running server required.
+**Use Oakley Airwave 1.5 goggles offline.** Read speed and magnetic heading, browse five ski areas with the glove remote and take a recorded trip home as GPX. Airwave Link on Android plots the trip over an offline atlas of 4,440 ski areas. The original Recon dashboard stays available. No account, root, firmware flash or running server required.
 
 [**Download Android app**](https://github.com/Majkey25/airwave-revival/releases/latest/download/phone.apk) · [Scan QR code](docs/LINK.md) · [**Download complete ZIP**](https://github.com/Majkey25/airwave-revival/releases/latest/download/airwave-revival.zip) · [Install on Snow2](INSTALL.md) · [Remote controls](docs/SKIING.md) · [Undo changes](RECOVERY.md)
 
@@ -25,12 +25,22 @@ Actual 428 × 240 HUD captures. Map © [OpenStreetMap contributors](https://www.
 | --- | --- | --- |
 | [hud.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/hud.apk) | Snow2 | Airwave Local. Speed, compass, charging indicator, five interactive maps and stopwatch. |
 | [link.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/link.apk) | Snow2 | Optional Airwave Link. Choose a finished trip or use media controls. |
-| [phone.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/phone.apk) | Android 8 or later | Airwave Link companion. Preview the route offline, save GPX and control the active player. |
+| [phone.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/phone.apk) | Android 8 or later | Offline ski maps, trip profiles, GPX, music controls and an optional second screen via a computer. |
 | [offline.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/offline.apk) | Snow2 | Optional **Update later** handler. Also marks matching English reminders as read. No permissions. |
 
 The companion is optional. [USB export](INSTALL.md#export-by-usb) works without installing an app on either device. The original recorder owns runs, jumps and statistics. The reminder helper leaves the initial safety screen and startup services in place.
 
+## On the phone
+
+Tap **?** on any tab for [English guides](docs/PHONE.md). Choose **Česky** for [Czech guides](docs/PHONE_CS.md). Both work offline. Install the matching dashboard and Link apps on the goggles to sync their theme.
+
+* **Trips** | [Receive a finished recording](docs/LINK.md#transfer-a-finished-day). Drag along the elevation or speed chart to locate a sample. Choose **Maps** to search by resort or country code. **Fit** restores the whole track.
+* **Music** | Test **« Previous**, **OK** and **Next »** silently. The phone controls its active player.
+* **HUD** | [View and control the Snow2 display](docs/LINK.md#second-screen) with both devices connected to a trusted computer through ADB.
+
 ## Resort maps
+
+Solid blue runs are beginner or easy, red intermediate and black with white edges advanced or expert. Gray means another or missing grade. Dashed amber lines mark lifts. Local signs can differ. The phone atlas covers named downhill areas across 70 country codes. The goggles carry only the five maps below.
 
 | Area | Country | Piste segments | Lift lines |
 | --- | --- | ---: | ---: |
@@ -44,7 +54,7 @@ Coverage is partial. Check signs and closures at the resort. Stop before using m
 
 ## Tested scope
 
-A physical Snow2 and Huawei YAL-L21 completed two consecutive Bluetooth trip transfers on this release. In an earlier test the phone GPX matched an independent USB conversion byte for byte. Media commands reached the phone in silent mode. Spotify playback, newer Samsung phones, a cold boot with the new reminder helper and all-day battery life remain unverified.
+A physical Snow2 paired with a Galaxy S25 Ultra. A recording opened on the phone and silent music controls reconnected after an interruption. The phone also drove the Snow2 map through ADB. Earlier Huawei checks matched a phone GPX against a USB conversion byte for byte. Spotify playback, cold boot with the new reminder helper and all-day battery life remain unverified.
 
 [Hardware profile](DEVICE_PROFILE.md) · [Test evidence](TEST_RESULTS.md) · [Known limits](TODO.md) · [Research](RESEARCH.md) · [Build guide](BUILD.md) · [Change log](CHANGELOG.md)
 

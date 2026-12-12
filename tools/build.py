@@ -87,8 +87,13 @@ def build(app: str, sdk: Path, openssl: Path) -> None:
             classes,
             *sorted(src.glob("*.java")),
             *(
-                sorted((ROOT / "apps/shared").glob("*.java"))
+                [ROOT / "apps/shared/TripTransfer.java"]
                 if app in ("link", "phone")
+                else []
+            ),
+            *(
+                [ROOT / "apps/shared/TrailStyle.java"]
+                if app in ("hud", "phone")
                 else []
             ),
         )
@@ -112,6 +117,10 @@ def build(app: str, sdk: Path, openssl: Path) -> None:
             resorts.mkdir()
             for item in sorted((ROOT / "maps").glob("*.json")):
                 shutil.copyfile(item, resorts / item.name)
+        if app == "phone":
+            shutil.copyfile(ROOT / "maps/world.awm", assets / "world.awm")
+            for guide in ("PHONE.md", "PHONE_CS.md"):
+                shutil.copyfile(ROOT / "docs" / guide, assets / guide)
         unsigned = tmp / "unsigned.apk"
         run(
             tools / "aapt.exe",

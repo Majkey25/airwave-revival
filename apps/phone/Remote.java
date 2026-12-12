@@ -13,6 +13,7 @@ public final class Remote extends Service {
     static volatile boolean active, silent = true;
     static volatile String state = "Disconnected";
     private volatile BluetoothSocket socket;
+    private final java.util.concurrent.CountDownLatch stop = new java.util.concurrent.CountDownLatch(1);
     private volatile boolean stopping;
 
     @Override public IBinder onBind(Intent intent) { return null; }
@@ -36,25 +37,51 @@ public final class Remote extends Service {
     }
 
     private void receive(BluetoothDevice hud) {
+        int failures=0;
         try {
-            if (hud == null || hud.getBondState()!=BluetoothDevice.BOND_BONDED) return;
+            while (!stopping && hud!=null && hud.getBondState()==BluetoothDevice.BOND_BONDED) {
+                try {
+                    if (listen(hud)) failures=0;
+                } catch (IOException e) {
+                    if (stopping) return;
+                }
+                if (++failures>5) break;
+                state="Reconnecting   ·   "+failures+" / 5";
+                if (stop.await(Math.min(8,1 << (failures-1)),java.util.concurrent.TimeUnit.SECONDS)) return;
+            }
+        } catch (SecurityException | InterruptedException e) {
+            // Permission was revoked or the service is shutting down.
+        } finally {
+            if (!stopping) {
+                state="Link lost. Open Music on Snow2 and retry.";
+                stopSelf();
+            }
+        }
+    }
+
+    private boolean listen(BluetoothDevice hud) throws IOException {
+        long start=-1;
+        try {
             try (BluetoothSocket s = hud.createRfcommSocketToServiceRecord(TripTransfer.MUSIC)) {
                 socket = s;
-                if (stopping) return;
+                if (stopping) return false;
                 s.connect();
-                if (stopping) return;
+                if (stopping) return false;
+                start=SystemClock.elapsedRealtime();
                 state = silent ? "Silent test connected" : "Connected";
+                s.getOutputStream().write(TripTransfer.THEME_REQUEST);
+                s.getOutputStream().flush();
                 InputStream stream = s.getInputStream();
                 int value;
                 while ((value=stream.read())!=-1 && !stopping) {
-                    if (value==0) continue;
+                    if (value==0 || Layout.sync(this,value)) continue;
                     int key;
                     String label;
                     switch (value) {
                         case 'P': key=KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE; label="Play / pause"; break;
                         case 'N': key=KeyEvent.KEYCODE_MEDIA_NEXT; label="Next"; break;
                         case 'B': key=KeyEvent.KEYCODE_MEDIA_PREVIOUS; label="Previous"; break;
-                        default: return;
+                        default: return false;
                     }
                     if (!silent) {
                         AudioManager audio = getSystemService(AudioManager.class);
@@ -64,16 +91,17 @@ public final class Remote extends Service {
                     state = (silent ? "Test | " : "Sent | ") + label;
                 }
             }
-        } catch (IOException | SecurityException e) {
-            if (!stopping) state = "Link lost. Start Music on the HUD.";
-        } finally {
-            if (!stopping) stopSelf();
-        }
+        } catch (IOException e) {
+            if(start<0)throw e;
+        } finally { socket=null; }
+        return start>=0 && SystemClock.elapsedRealtime()-start>=15000;
     }
 
     @Override public void onDestroy() {
         stopping = true;
-        try { if (socket != null) socket.close(); } catch (IOException ignored) {}
+        stop.countDown();
+        BluetoothSocket current=socket;
+        try { if (current != null) current.close(); } catch (IOException ignored) {}
         active = false;
         if (!state.startsWith("Link lost")) state = "Disconnected";
         super.onDestroy();

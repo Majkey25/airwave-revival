@@ -1,6 +1,16 @@
 # Validation on physical hardware
 
-The following observations apply to the [tested Snow2 build](DEVICE_PROFILE.md) and a Huawei YAL-L21 running Android 10. Tests took place in December 2026. Private captures, GPS data and identifiers are excluded.
+These observations apply to the [tested Snow2 build](DEVICE_PROFILE.md), a Huawei YAL-L21 running Android 10 and a Galaxy S25 Ultra running Android 17. Tests took place in December 2026. Private captures, GPS data and identifiers are excluded.
+
+## Version 1.6.0
+
+* A repeated transfer completed with one copy in History. Switching tabs during another transfer stopped it midstream. The phone now cancels unconfirmed handshakes when hidden and keeps an approved transfer during a temporary tab switch. Progress and integrity checks passed on the host. A physical repeat of the tab switch on the final APK is pending.
+
+* The Galaxy paired with the physical Snow2 and opened a real recording. Updating the signed phone APK preserved the recording. Switching between elevation and speed and dragging across the profile changed the displayed sample. The offline English and Czech guides opened. The updated English guide described the new map key.
+* The phone received Previous, Next and Play / pause in silent mode. Closing and reopening Music on Snow2 interrupted the link. The Galaxy reconnected automatically and received Next again. The test used ADB key events on the actual goggles. It did not play audio.
+* The red dashboard theme reached the phone over the music link. The ADB bridge delivered 124 frames in 62.2 seconds in one session. Back, Left and OK on the Galaxy changed the physical display. Leaving HUD ended the stream and removed the forwarding rule. The observed frame rate is suitable for setup and inspection.
+* Kronplatz showed blue, red and outlined black trails with dashed lifts on both devices. Checked 1× and 2× in the light HUD theme and panning in the dark theme. The phone showed additional labels after zooming. These checks cover selected views, not every ski area or field conditions.
+* Rebuilding the phone map from the same input files produced the same SHA-256. The atlas has 4,440 areas, 102,013 piste entries and 26,057 lift entries. A line can appear in more than one area. The new data is only in the phone APK.
 
 ## Version 1.5.0
 
@@ -34,7 +44,7 @@ With USB connected, the same speed screen, no GPS fix and matching display optio
 
 ## Host checks
 
-* Python tests exercise DAY parsing, missing measurements, time gaps, coordinates, repeated exports, map filtering and snapshot integrity.
+* Python tests exercise DAY parsing, missing measurements, time gaps, coordinates, repeated exports, both map filters, snapshot integrity, frame validation and the remote key allowlist.
 * Java checks exercise framing, digest mismatch, truncation, impossible dates, midnight rollover and GPX fields using synthetic input. All three available recordings produced byte-identical Python and Java GPX documents. All three passed local GPX 1.1 schema validation.
 * Android signing checks and a clean source build are separate from physical device checks. See [build commands](BUILD.md).
 

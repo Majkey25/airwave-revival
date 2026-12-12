@@ -7,7 +7,6 @@ import android.content.pm.PackageManager;
 import android.graphics.*;
 import android.net.Uri;
 import android.os.*;
-import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
 import com.majkeylab.airwavewire.TripTransfer;
@@ -19,90 +18,139 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public final class Trips extends Activity {
-    static final int LIME = 0xff84ff49;
-    private static final int INK = 0xff0b0d0b, SNOW = 0xfff6f7f3, MUTED = 0xffb9bdb6;
     private static final String CONNECT = "android.permission.BLUETOOTH_CONNECT";
-    private static final String FIRST = "On the goggles, open Airwave Link › Pair phone. Choose Snow2 on this phone and check that both codes match.";
-    private static final String READY = "Snow2 paired. On the goggles, select Send trip and a date, then tap Receive trip here.";
+    private static final String FIRST = "Open Airwave Link on Snow2 and select Pair phone. Check that the codes match.";
+    private static final String READY = "On Snow2, choose Send trip and a date.";
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private LinearLayout body, detail;
-    private TextView status, date, summary, count;
-    private Button receive, history, save, music;
+    private Layout layout;
+    private LinearLayout detail;
+    private TextView status, date, summary, count, terrain, mapTitle, source;
+    private Button receive, history, save, chart;
     private RouteView route;
+    private Profile profile;
+    private Atlas atlas;
     private Trip current;
     private File selected, pending;
     private Transfer transfer;
-    private boolean busy;
-    private boolean paired;
-
-    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
-
-    private TextView text(LinearLayout parent, String label, int size, int color) {
-        TextView v = new TextView(this);
-        v.setText(label);
-        v.setTextSize(size);
-        v.setTextColor(color);
-        v.setPadding(0,dp(6),0,dp(8));
-        parent.addView(v);
-        return v;
-    }
-
-    private Button action(LinearLayout parent, String label, boolean primary, View.OnClickListener click) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTextSize(17);
-        b.setTextColor(primary ? INK : SNOW);
-        b.setMinHeight(dp(54));
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(primary ? LIME : 0xff282d28));
-        b.setOnClickListener(click);
-        parent.addView(b,new LinearLayout.LayoutParams(-1,-2,parent.getOrientation()==LinearLayout.HORIZONTAL ? 1 : 0));
-        return b;
-    }
+    private boolean busy, paired;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(INK);
-        scroll.setFitsSystemWindows(true);
-        body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(18),dp(18),dp(18),dp(24));
-        scroll.addView(body);
-        setContentView(scroll);
-        text(body,"AIRWAVE   /   LINK",14,LIME).setLetterSpacing(0.13f);
-        text(body,"Trips",36,SNOW).setTypeface(Typeface.DEFAULT_BOLD);
-        status = text(body,FIRST,16,MUTED);
-        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        receive = action(body,"Pair Snow2",true,v -> {
-            if (transfer == null) choose();
-            else cancel("Transfer cancelled");
-        });
-        detail = new LinearLayout(this);
-        detail.setOrientation(LinearLayout.VERTICAL);
-        detail.setVisibility(View.GONE);
-        body.addView(detail);
-        date = text(detail,"",19,SNOW);
-        route = new RouteView(this);
-        detail.addView(route,new LinearLayout.LayoutParams(-1,dp(230)));
-        summary = text(detail,"",23,SNOW);
-        summary.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));
-        count = text(detail,"",15,MUTED);
-        save = action(detail,"Save GPX",true,v -> export());
-        history = action(body,"Saved trips",false,v -> history());
+        layout=new Layout(this,0);
+        LinearLayout body=layout.body;
+        LinearLayout top=new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        body.addView(top,-1,-2);
+        mapTitle=layout.label("Trips",29,layout.SNOW,true);
+        mapTitle.setSingleLine(true);
+        mapTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        mapTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        top.addView(mapTitle,new LinearLayout.LayoutParams(0,-2,1));
+        history=layout.action(top,"History",false,v->history());
+        history.setLayoutParams(new LinearLayout.LayoutParams(layout.dp(94),-2));
         history.setVisibility(View.GONE);
-        LinearLayout row = new LinearLayout(this);
-        body.addView(row);
-        action(row,"Bluetooth",false,v -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
-        music = action(row,"Music",false,v -> startActivity(new Intent(this,Phone.class)));
-        text(body,"Trips stay on this phone. Choose local storage when saving GPX to keep it offline.",14,MUTED);
-        File[] files = saved();
-        if (files.length > 0) {
+        date=layout.text(body,"Offline map",15,layout.MUTED);
+        route=new RouteView(this,layout.theme==3);
+        layout.clip(route);
+        body.addView(route,-1,layout.dp(265));
+        LinearLayout row=new LinearLayout(this);
+        body.addView(row,-1,-2);
+        layout.action(row,"−",false,v->route.zoom(.5f)).setContentDescription("Zoom out");
+        layout.action(row,"+",false,v->route.zoom(2)).setContentDescription("Zoom in");
+        layout.action(row,"Fit",false,v->{ route.fit(); mapTitle.setText("Trips"); });
+        layout.action(row,"Maps",false,v->areas());
+        source=layout.text(body,"Loading offline map…",12,layout.MUTED);
+        source.setOnClickListener(v->credits());
+        detail=layout.column();
+        detail.setVisibility(View.GONE);
+        body.addView(detail,-1,-2);
+        summary=layout.text(detail,"",24,layout.SNOW);
+        count=layout.text(detail,"",14,layout.MUTED);
+        terrain=layout.text(detail,"",15,layout.MUTED);
+        TextView sample=layout.text(detail,"",16,layout.LIME);
+        profile=new Profile(layout,route,sample);
+        layout.clip(profile);
+        detail.addView(profile,-1,layout.dp(104));
+        row=new LinearLayout(this);
+        detail.addView(row,-1,-2);
+        chart=layout.action(row,"Elevation",false,v->{profile.toggle();chartLabel();});
+        save=layout.action(row,"Save GPX",false,v->export());
+        status=layout.text(body,FIRST,15,layout.MUTED);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        receive=layout.action(body,"Pair Snow2",true,v->{
+            if(transfer==null)choose();else cancel("Transfer cancelled");
+        });
+        new Thread(()->{
+            try {
+                Atlas loaded=new Atlas(getAssets());
+                runOnUiThread(()->{
+                    if(isDestroyed())return;
+                    atlas=loaded;
+                    route.atlas(loaded);
+                    source.setText("OpenSkiMap.org · © OpenStreetMap contributors  ⓘ");
+                });
+            } catch (IOException e) {
+                runOnUiThread(()->source.setText("Map unavailable. Reinstall the official release."));
+            }
+        },"Offline map").start();
+        File[] files=saved();
+        if(files.length>0){
             history.setVisibility(View.VISIBLE);
-            File restore = state == null ? null : (File)state.getSerializable("selected");
-            open(restore == null ? files[0] : restore);
+            File restore=state==null?null:(File)state.getSerializable("selected");
+            open(restore==null?files[0]:restore);
         }
-        if (state != null) pending = (File)state.getSerializable("pending");
+        if(state!=null)pending=(File)state.getSerializable("pending");
+    }
+
+    private void chartLabel(){
+        chart.setText(profile.speed()?"Speed  ⇄":"Elevation  ⇄");
+        chart.setEnabled(current!=null&&current.low<=current.high);
+    }
+
+    private void areas(){
+        if(atlas==null)return;
+        LinearLayout box=layout.column();
+        box.setPadding(layout.dp(16),0,layout.dp(16),0);
+        EditText search=new EditText(this);
+        search.setHint("Resort or country code");
+        search.setSingleLine(true);
+        box.addView(search,-1,-2);
+        ListView list=new ListView(this);
+        box.addView(list,-1,layout.dp(350));
+        ArrayAdapter<Atlas.Area> results=new ArrayAdapter<>(this,
+            android.R.layout.simple_list_item_1,new ArrayList<>(atlas.areas));
+        list.setAdapter(results);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Ski areas  ·  "+atlas.areas.size())
+            .setView(box).setNegativeButton("World",(d,i)->{
+                route.focus(new RectF(-180,-85,180,85));mapTitle.setText("World");
+            }).setPositiveButton("Fit trip",(d,i)->{route.fit();mapTitle.setText("Trips");}).create();
+        list.setOnItemClickListener((parent,view,index,id)->{
+            Atlas.Area area=results.getItem(index);
+            route.focus(area.box);
+            mapTitle.setText(area.name);
+            dialog.dismiss();
+        });
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){
+                String term=Atlas.fold(s.toString().trim());
+                ArrayList<Atlas.Area> matches=new ArrayList<>();
+                for(Atlas.Area a:atlas.areas)if(a.search.contains(term))matches.add(a);
+                results.setNotifyOnChange(false);
+                results.clear();
+                results.addAll(matches);
+                results.notifyDataSetChanged();
+                dialog.setTitle(matches.isEmpty()?"No matching ski area":"Ski areas  ·  "+matches.size());
+            }
+        });
+        dialog.show();
+    }
+
+    private void credits(){
+        new AlertDialog.Builder(this).setTitle("Offline ski maps")
+            .setMessage("Blue   Beginner or easy\nRed   Intermediate\nBlack with white edge   Advanced or expert\nGray   Other or unknown\nDashed amber   Lift\nLime with dark edge   Your track\n\nTap a resort dot or search Maps. Pinch to see names. Grading varies by country. Follow local signs.\n\nOpenSkiData / OpenSkiMap.org, © OpenStreetMap contributors (ODbL), Skimap.org, Who’s On First and © Mapterhorn. openstreetmap.org/copyright\nWorld outline from Natural Earth.\n\nCoverage is partial. Elevation changes use raw readings and may include noise.")
+            .setPositiveButton("OK",null).show();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -113,6 +161,7 @@ public final class Trips extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        layout.refresh();
         boolean previous = paired;
         paired = !Phone.paired(this).isEmpty();
         if (!busy && transfer == null && (paired != previous || FIRST.contentEquals(status.getText()))) {
@@ -128,7 +177,6 @@ public final class Trips extends Activity {
         receive.setEnabled(!busy);
         save.setEnabled(idle);
         history.setEnabled(idle);
-        music.setEnabled(idle);
         getWindow().getDecorView().setKeepScreenOn(transfer != null);
     }
 
@@ -141,7 +189,7 @@ public final class Trips extends Activity {
             paired = true;
             transfer = new Transfer(device);
             update("Connecting to Snow2…");
-            ui.postDelayed(transfer.timeout,120000);
+            ui.postDelayed(transfer.timeout,TripTransfer.IDLE_MS);
             new Thread(transfer,"Receive trip").start();
         },error -> {
             paired = !Phone.paired(this).isEmpty();
@@ -199,7 +247,12 @@ public final class Trips extends Activity {
         date.setText(DateTimeFormatter.ofPattern("d MMM yyyy   ·   HH:mm z",Locale.UK)
             .format(Instant.ofEpochSecond(t.time[0]).atZone(ZoneId.systemDefault())));
         route.show(t);
-        summary.setText(String.format(Locale.UK,"≈ %.2f km     %.1f km/h max",t.distanceKm,t.peak/10.0));
+        mapTitle.setText("Trips");
+        profile.show(t);
+        chartLabel();
+        summary.setText(String.format(Locale.UK,"%.2f km    ·    %.1f km/h max",t.distanceKm,t.peak/10.0));
+        terrain.setText(t.low>t.high?"Elevation unavailable":String.format(Locale.UK,
+            "Range   %d to %d m\nRaw changes   ↑ %,d m    ↓ %,d m",t.low,t.high,t.gain,t.loss));
         long elapsed = t.time[t.count-1]-t.time[0];
         count.setText(String.format(Locale.UK,"%d:%02d:%02d elapsed    ·    %,d GPS points",
             elapsed/3600,elapsed/60%60,elapsed%60,t.count));
@@ -273,30 +326,46 @@ public final class Trips extends Activity {
     }
 
     @Override protected void onStop() {
-        cancel("Transfer stopped. Keep this screen open to receive.");
+        // A temporary tab switch must not discard a transfer already approved on Snow2.
+        if (transfer != null && !transfer.receiving)
+            cancel("Transfer stopped. Stay in Trips until the percentage appears.");
         super.onStop();
+    }
+
+    @Override protected void onDestroy() {
+        cancel("Transfer stopped.");
+        super.onDestroy();
     }
 
     private final class Transfer implements Runnable {
         final BluetoothDevice device;
         volatile BluetoothSocket socket;
         volatile boolean cancelled;
+        volatile boolean receiving;
         final Runnable timeout = () -> cancel("Timed out. Select Send trip again on Snow2.");
         Transfer(BluetoothDevice device) { this.device = device; }
 
+        private void progress(String message) {
+            ui.post(() -> {
+                if (transfer != this) return;
+                ui.removeCallbacks(timeout);
+                ui.postDelayed(timeout,TripTransfer.IDLE_MS);
+                update(message);
+            });
+        }
+
         @Override public void run() {
-            try (BluetoothSocket s = device.createRfcommSocketToServiceRecord(TripTransfer.TRIPS)) {
-                socket = s;
-                if (cancelled || device.getBondState()!=BluetoothDevice.BOND_BONDED) throw new IOException();
-                s.connect();
+            try (BluetoothSocket s = connect()) {
+                if (cancelled) return;
                 int code = 1000 + new SecureRandom().nextInt(9000);
                 DataOutputStream out = new DataOutputStream(s.getOutputStream());
                 out.writeShort(code);
                 out.flush();
-                ui.post(() -> {
-                    if (transfer == this) update("Code " + code + "   ·   Press OK on the goggles if it matches.");
-                });
-                Trip trip = new Trip(TripTransfer.receive(s.getInputStream()));
+                progress("Code " + code + "   ·   Press OK on the goggles if it matches.");
+                Trip trip = new Trip(TripTransfer.receive(s.getInputStream(), percent -> {
+                    receiving = true;
+                    progress(percent == 100 ? "Checking trip…" : "Receiving trip   " + percent + "%");
+                }));
                 if (cancelled) return;
                 File file = store(trip);
                 // Some Bluetooth stacks discard the last queued byte on local close.
@@ -308,7 +377,7 @@ public final class Trips extends Activity {
                 try {
                     out.writeByte(TripTransfer.SAVED);
                     out.flush();
-                    s.getInputStream().read();
+                    Layout.sync(Trips.this,s.getInputStream().read());
                 } catch (IOException ignored) {
                     // A remote close can signal EOF as a socket error. The file is already verified.
                 } finally {
@@ -318,13 +387,33 @@ public final class Trips extends Activity {
                         ui.removeCallbacks(timeout);
                         transfer = null;
                         show(file,trip,"Trip saved on this phone");
+                        if(layout.theme!=Layout.theme(Trips.this))recreate();
                     });
                 }
-            } catch (IOException | SecurityException e) {
+            } catch (IOException | SecurityException | InterruptedException e) {
                 ui.post(() -> {
                     if (transfer == this) cancel("Could not receive the trip. Check pairing, select a finished trip on Snow2 and retry.");
                 });
             }
+        }
+
+        private BluetoothSocket connect() throws IOException, InterruptedException {
+            for(int attempt=0;attempt<5;attempt++) {
+                if(cancelled || device.getBondState()!=BluetoothDevice.BOND_BONDED)throw new IOException();
+                BluetoothSocket next=device.createRfcommSocketToServiceRecord(TripTransfer.TRIPS);
+                socket=next;
+                try {
+                    if(cancelled)throw new IOException();
+                    next.connect();
+                    return next;
+                } catch(IOException failure) {
+                    next.close();
+                    if(cancelled||attempt==4)throw failure;
+                    ui.post(()->{if(transfer==this)update("Waiting for Snow2. Open Send trip and select a date.");});
+                    Thread.sleep(1000L<<attempt);
+                }
+            }
+            throw new IOException();
         }
     }
 }

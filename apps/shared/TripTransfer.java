@@ -11,6 +11,14 @@ public final class TripTransfer {
     public static final int LIMIT = 2 * 1024 * 1024;
     private static final int MAGIC = 0x41575201;
     public static final int SAVED = 0x06;
+    public static final int THEME_REQUEST = 'T';
+    public static final int THEME_BASE = 0x30;
+    public static final int IDLE_MS = 120000;
+    private static final int CHUNK = 4096;
+
+    public interface Progress {
+        void moved(int percent);
+    }
 
     private TripTransfer() {}
 
@@ -27,26 +35,33 @@ public final class TripTransfer {
             throw new IOException("Incomplete or oversized DAY file");
     }
 
-    public static void send(OutputStream stream, byte[] bytes) throws IOException {
+    public static void send(OutputStream stream, byte[] bytes, Progress progress) throws IOException {
         validateLength(bytes.length);
         DataOutputStream out = new DataOutputStream(stream);
         out.writeInt(MAGIC);
         out.writeInt(bytes.length);
         out.write(hash(bytes));
-        for (int i = 0; i < bytes.length; i += 4096)
-            out.write(bytes, i, Math.min(4096, bytes.length-i));
+        for (int i = 0; i < bytes.length; i += CHUNK) {
+            progress.moved(i * 100 / bytes.length);
+            out.write(bytes, i, Math.min(CHUNK, bytes.length-i));
+        }
         out.flush();
+        progress.moved(100);
     }
 
-    public static byte[] receive(InputStream stream) throws IOException {
+    public static byte[] receive(InputStream stream, Progress progress) throws IOException {
         DataInputStream in = new DataInputStream(stream);
         if (in.readInt() != MAGIC) throw new IOException("Unsupported transfer");
         int length = in.readInt();
         validateLength(length);
         byte[] expected = new byte[32], bytes = new byte[length];
         in.readFully(expected);
-        in.readFully(bytes);
+        for (int i = 0; i < length; i += CHUNK) {
+            progress.moved(i * 100 / length);
+            in.readFully(bytes, i, Math.min(CHUNK, length-i));
+        }
         if (!MessageDigest.isEqual(expected, hash(bytes))) throw new IOException("Transfer mismatch");
+        progress.moved(100);
         return bytes;
     }
 }

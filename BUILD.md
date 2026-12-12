@@ -1,6 +1,6 @@
 # Build and test
 
-For everyday use, [install the release ZIP](INSTALL.md). The repository includes original app source and five licensed map files. No vendor SDK is needed.
+For everyday use, [install the release ZIP](INSTALL.md). The repository includes original app source, five licensed goggle maps and a phone atlas. No vendor SDK is needed.
 
 ## Windows
 
@@ -40,6 +40,14 @@ The four larger coverage areas were generated with the v16 line-oriented [OpenSk
 1. Find the exact ski area name in the data. Add a unique lowercase key, short title and exact upstream name to `AREAS` in [ski_data.py](tools/ski_data.py).
 2. Keep the old map files separately if the incoming data is newer. The generator refuses to replace different bytes at the same path. Run `python -B tools/ski_data.py` from the root.
 3. Review the counts and selected area. The filter keeps operating downhill line features and lifts by area membership, rounds the coordinates and labels selected upper stations. Rebuild the HUD. Verify the list, geometry, credits, zoom, panning and Back on the device.
+
+### Phone atlas
+
+Normal builds use the checked-in `maps/world.awm` and both guides in `docs`. To regenerate the atlas, put the two [v16 GeoJSON inputs](research/SOURCES.md) and [Natural Earth 1:50m land](https://naturalearth.s3.amazonaws.com/50m_physical/ne_50m_land.zip) in `.reference`. Keep the ZIP named `ne_50m_land.zip`. Its SHA-256 must be `0b8e670cf80dce9cbebe2a193bc44ba5602758c22e1fa603980553646d7ff162`.
+
+Run `python -B tools/atlas.py` in a clean checkout. It replaces the phone atlas. The recorded inputs produce SHA-256 `701d2ea98ea0cab43be0d38f6fcfc86df366c45193e0fe3a3166d1d8d62512dc`. New daily inputs change the result. Review the counts and [license](maps/LICENSE.md), then rebuild the phone APK.
+
+The generator keeps operating downhill lines and lifts assigned to named operating downhill areas. A line can belong to multiple areas. It stores projected coordinates, names and difficulty. The phone decodes trail paths for visible areas and keeps a bounded cache. Public ski data and coarse land outlines are the only map inputs.
 
 ### OpenStreetMap extracts
 

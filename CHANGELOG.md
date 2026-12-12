@@ -1,5 +1,13 @@
 # Change log
 
+## [1.6.0](https://github.com/Majkey25/airwave-revival/releases/tag/v1.6.0) | 12 December 2026
+
+* **Airwave Local 1.6** | Solid blue, red and outlined black pistes, dashed amber lifts and a simpler zoom readout. The separate Link apps can read the dashboard theme.
+* **Airwave Link 1.2 for Snow2** | Left selects the previous track and Right selects the next. Music accepts reconnections from the same paired phone after a drop. Both apps show transfer progress and reset their timeout as data moves.
+* **Airwave Link 1.3 for Android** | Search 4,440 ski areas offline. Inspect a recorded trip with elevation and speed profiles. Tap **?** for the [English](docs/PHONE.md) or [Czech](docs/PHONE_CS.md) guide. English is the default.
+* **Second screen** | Use [HUD with a trusted computer](docs/LINK.md#second-screen) to see the real Snow2 display and operate the remote keys over ADB. The phone needs the matching release APK.
+* **Update later 1.1** | Unchanged.
+
 ## [1.5.0](https://github.com/Majkey25/airwave-revival/releases/tag/v1.5.0) | 12 December 2026
 
 * **Airwave Local 1.5** | Left opens the map, Right opens the menu and OK opens the stopwatch. A lightning bolt shows charging. The menu opens Airwave Link when installed.
