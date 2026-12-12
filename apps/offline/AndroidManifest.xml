@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.majkeylab.airwaveoffline" android:versionCode="1" android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="16" android:targetSdkVersion="16"/>
+    <application android:allowBackup="false" android:label="Update later"
+        android:theme="@android:style/Theme.NoDisplay">
+        <activity android:name=".Later" android:exported="true" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="RECON_UPDATE_AND_ACTIVATE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

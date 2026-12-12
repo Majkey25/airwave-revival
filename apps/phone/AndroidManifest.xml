@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.majkeylab.airwavephone" android:versionCode="2" android:versionName="1.1">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+    <application android:allowBackup="false" android:label="Airwave Link" android:icon="@android:drawable/ic_menu_share"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name=".Trips" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".Phone" android:exported="false"/>
+        <service android:name=".Remote" android:exported="false" android:foregroundServiceType="connectedDevice"
+            android:stopWithTask="true"/>
+    </application>
+</manifest>
