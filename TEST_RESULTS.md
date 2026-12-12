@@ -4,8 +4,7 @@ These observations apply to the [tested Snow2 build](DEVICE_PROFILE.md), a Huawe
 
 ## Version 1.6.0
 
-* A repeated transfer completed with one copy in History. Switching tabs during another transfer stopped it midstream. The phone now cancels unconfirmed handshakes when hidden and keeps an approved transfer during a temporary tab switch. Progress and integrity checks passed on the host. A physical repeat of the tab switch on the final APK is pending.
-
+* Switching tabs used to cancel a transfer even after approval. With the published 1.6.0 APKs on the Galaxy and Snow2, ADB taps switched from Trips to Music after the goggles showed 35%. Progress reached 45% while Music was open and continued after returning to Trips. Both devices confirmed the save. History contained one copy before and after the repeat transfer. This test covered a temporary tab switch after confirmation. It did not cover process termination.
 * The Galaxy paired with the physical Snow2 and opened a real recording. Updating the signed phone APK preserved the recording. Switching between elevation and speed and dragging across the profile changed the displayed sample. The offline English and Czech guides opened. The updated English guide described the new map key.
 * The phone received Previous, Next and Play / pause in silent mode. Closing and reopening Music on Snow2 interrupted the link. The Galaxy reconnected automatically and received Next again. The test used ADB key events on the actual goggles. It did not play audio.
 * The red dashboard theme reached the phone over the music link. The ADB bridge delivered 124 frames in 62.2 seconds in one session. Back, Left and OK on the Galaxy changed the physical display. Leaving HUD ended the stream and removed the forwarding rule. The observed frame rate is suitable for setup and inspection.
