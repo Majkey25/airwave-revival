@@ -203,6 +203,10 @@ final class Resort {
         brush.setColor(panel.foreground);
         brush.setTextSize(20);
         int titleWidth = zoomed() ? 164 : 226;
+        if (panel.charging) {
+            titleWidth -= 24;
+            panel.drawBolt(c, titleWidth + 21, 16);
+        }
         while (brush.measureText(name)>titleWidth && brush.getTextSize()>12) brush.setTextSize(brush.getTextSize()-1);
         c.save();
         c.clipRect(0,0,titleWidth+10,31);

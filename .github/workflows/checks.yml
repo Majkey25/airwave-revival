@@ -25,3 +25,7 @@ jobs:
         run: |
           javac -encoding UTF-8 -d .reference/tmp/classes apps/shared/TripTransfer.java apps/phone/Trip.java tests/CheckTransfer.java
           java -cp .reference/tmp/classes com.majkeylab.airwavephone.CheckTransfer
+      - name: Test stopwatch controls and elapsed time
+        run: |
+          javac -encoding UTF-8 -d .reference/tmp/classes apps/hud/Stopwatch.java tests/CheckStopwatch.java
+          java -cp .reference/tmp/classes com.majkeylab.airwave.CheckStopwatch

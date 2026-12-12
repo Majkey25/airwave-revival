@@ -19,7 +19,7 @@ public final class Phone extends Activity {
     private final Runnable refresh = new Runnable() {
         public void run() {
             if (!Remote.state.contentEquals(status.getText())) status.setText(Remote.state);
-            String caption = Remote.active ? "Disconnect" : "Choose paired HUD";
+            String caption = Remote.active ? "Disconnect" : "Connect";
             if (!caption.contentEquals(connect.getText())) connect.setText(caption);
             if (silent.isEnabled() == Remote.active) silent.setEnabled(!Remote.active);
             status.postDelayed(this, 750);
@@ -52,7 +52,7 @@ public final class Phone extends Activity {
         connect = new Button(this);
         connect.setOnClickListener(v -> {
             if (Remote.active) stopService(new Intent(this, Remote.class));
-            else if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(CONNECT) != PackageManager.PERMISSION_GRANTED)
+            else if (!permitted(this))
                 requestPermissions(new String[]{CONNECT}, 1);
             else choose();
         });
@@ -77,21 +77,45 @@ public final class Phone extends Activity {
             error -> Remote.state = error);
     }
 
+    static boolean permitted(Activity owner) {
+        return Build.VERSION.SDK_INT < 31 || owner.checkSelfPermission(CONNECT) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    static ArrayList<BluetoothDevice> paired(Activity owner) {
+        ArrayList<BluetoothDevice> devices = new ArrayList<>();
+        BluetoothManager manager = owner.getSystemService(BluetoothManager.class);
+        BluetoothAdapter adapter = manager == null ? null : manager.getAdapter();
+        if (adapter == null || !permitted(owner)) return devices;
+        try {
+            for (BluetoothDevice d : adapter.getBondedDevices()) {
+                String name = d.getName();
+                if (name != null && name.startsWith("Snow2")) devices.add(d);
+            }
+        } catch (SecurityException e) {
+            devices.clear();
+        }
+        return devices;
+    }
+
     static void chooseHud(Activity owner, java.util.function.Consumer<BluetoothDevice> connect,
                           java.util.function.Consumer<String> fail) {
-        BluetoothAdapter adapter = owner.getSystemService(BluetoothManager.class).getAdapter();
-        if (adapter == null || !adapter.isEnabled()) { fail.accept("Turn on Bluetooth"); return; }
-        ArrayList<BluetoothDevice> devices = new ArrayList<>();
-        for (BluetoothDevice d : adapter.getBondedDevices()) {
-            String name = d.getName();
-            if (name != null && name.startsWith("Snow2")) devices.add(d);
+        ArrayList<BluetoothDevice> devices = paired(owner);
+        if (devices.isEmpty()) {
+            fail.accept("On the goggles, select Airwave Link › Pair phone. Turn on Bluetooth and select Snow2.");
+            try { owner.startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); }
+            catch (ActivityNotFoundException e) { fail.accept("Open Bluetooth settings and pair Snow2."); }
+        } else if (devices.size() == 1) connect.accept(devices.get(0));
+        else {
+            String[] names = new String[devices.size()];
+            try {
+                for (int i=0; i<devices.size(); i++) names[i]=devices.get(i).getName();
+            } catch (SecurityException e) {
+                fail.accept("Allow Nearby devices and retry.");
+                return;
+            }
+            new AlertDialog.Builder(owner).setTitle("Connect to your HUD").setItems(names,(dialog, i) ->
+                connect.accept(devices.get(i))).setNegativeButton("Cancel",null).show();
         }
-        if (devices.isEmpty()) { fail.accept("Pair Snow2 first in Bluetooth settings"); return; }
-        String[] names = new String[devices.size()];
-        for (int i=0; i<devices.size(); i++) names[i]=devices.get(i).getName();
-        new AlertDialog.Builder(owner).setTitle("Connect to your HUD").setItems(names,(dialog, i) ->
-            connect.accept(devices.get(i)))
-            .setNegativeButton("Cancel",null).show();
     }
 
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {

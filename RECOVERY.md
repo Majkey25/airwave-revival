@@ -23,6 +23,13 @@ After removing the helper, run `adb -s HUD_SERIAL shell am start -a RECON_UPDATE
 
 For an app update, the checked installer keeps the previously installed APK in `backups`. Compare its hash with the filename. If version and signature permit, use `adb -s HUD_SERIAL install -r PATH_TO_SAVED_APK`. Do not force a downgrade or clear data if Android refuses. A previous APK is not a backup of private app data. A local build uses your own signing identity and cannot update a release signed with another key.
 
+Uninstalling Update later stops future handling. It leaves existing read flags as they are. To restore an unread reminder, compare your private pre-install query with a new one. Check the same device, row ID, category, timestamp and exact reminder text. Only if the row changed from 0 to 1, substitute that verified numeric ID for ROW_ID in the following commands. Verify that only this row returned to 0. Skip this if you have no prior record.
+
+```powershell
+adb -s HUD_SERIAL shell content update --uri content://com.reconinstruments.messagecenter/Messages --bind Processed:i:0 --where _id=ROW_ID
+adb -s HUD_SERIAL shell content query --uri content://com.reconinstruments.messagecenter/Messages --projection _id:CategoryID:Processed:Text:Timestamp --where _id=ROW_ID
+```
+
 ## Missing shared file
 
 First verify the backup and confirm the exact original path and absence of the file. Keep the recorder stopped. Never overwrite a working copy. A single missing shared file can be staged under an unused name in the original directory, pulled back into a new local file and compared with `Get-FileHash`. Rename the staged file only after matching the original hash and rechecking that the final name is still absent. This contingency has not been tested on live originals.

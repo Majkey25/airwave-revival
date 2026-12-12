@@ -1,18 +1,22 @@
 # Airwave Link
 
-Use this separate app for transfers and music. Airwave Local remains a two-screen speed and map display. Both can stay installed.
+[**Download Airwave Link for Android 8 or later**](https://github.com/Majkey25/airwave-revival/releases/latest/download/phone.apk)
+
+[![Scan with your phone to download phone.apk from GitHub](phone-qr.png)](https://github.com/Majkey25/airwave-revival/releases/latest/download/phone.apk)
+
+Open the download on the phone and use the Android installer. Keep Android security checks on. If Android asks for permission to install from this source, grant it only to the browser you used and turn it back off afterward. On Snow2, install **link.apk** once via USB. The dashboard works without either Link app.
 
 ## Pair once
 
-1. [Install the two Link apps](../INSTALL.md#optional-bluetooth-transfer). Enable Bluetooth on the phone.
-2. On the goggles, open **Apps → Airwave Link → Pair phone**. Approve two minutes of visibility.
-3. On the phone, open **Airwave Link → Bluetooth**. Select the matching Snow2. Compare the Bluetooth pairing codes and confirm on both devices only if they match. Decline contact and message sharing.
-4. Return to the companion. On Android 12 or later grant Nearby devices when prompted. The app lists already paired devices whose Bluetooth names start with **Snow2**. A renamed device may be missing.
+1. [Install Airwave Link on Snow2](../INSTALL.md#optional-bluetooth-transfer) and the companion above on the phone. Turn on Bluetooth.
+2. From the speed screen, press **Right → Airwave Link → Pair phone** or open it from Recon **Apps**. Allow two minutes of visibility.
+3. On the phone tap **Set up Bluetooth** and allow Nearby devices if asked, or tap **Pair Snow2**. In Android settings choose your Snow2 and compare codes before confirming on both devices. Decline contacts and messages.
+4. Go back to the phone app. **Receive trip** replaces the pairing button. One paired Snow2 is selected automatically when you request a transfer or music connection. For multiple goggles, choose the right pair. Their Bluetooth names must start with **Snow2**.
 
 ## Transfer a finished day
 
 1. Finish recording in the original Recon interface. Choose **Airwave Link → Send trip**. Use Up or Down to select a UTC day and press Select.
-2. Within two minutes tap **Receive trip** on the phone and select your Snow2. Match the four digits shown on both screens. Press Select on the goggles to send only that day. Back on the HUD cancels the link. If you cancel on the phone, press Back on the HUD before retrying.
+2. Within two minutes tap **Receive trip**. Compare the four digits on both screens. If they match, press OK on the goggles to send only that day. Back on the HUD cancels the link. If you cancel on the phone, press Back on the HUD before retrying.
 3. Keep the screens open until the goggles show **Trip saved**. The phone stores the recording privately, then draws a north-up route. The ring marks the start and the square marks the end. There are no online tiles.
 4. Tap **Save GPX**. Choose a local folder such as Downloads. Open **Saved trips** to revisit the recording. The history list uses UTC and the detail screen uses the phone’s time zone. Uninstalling deletes private recordings. Exported documents remain where you saved them.
 
@@ -22,7 +26,7 @@ Approximate distance sums straight steps between consecutive observations at mos
 
 ## Music
 
-Open **Airwave Link → Music** on the goggles and **Music → Choose paired HUD** on the phone. Start with **Silent test** enabled. Verify the commands on the phone. Disconnect, turn off Silent test, select Music on the HUD again and reconnect to control a player. Start Spotify or another player on the phone at low volume.
+Open **Airwave Link → Music** on the goggles and **Music → Connect** on the phone. Start with **Silent test** enabled. Verify the commands on the phone. Disconnect, turn off Silent test, select Music on the HUD again and reconnect to control a player. Start Spotify or another player on the phone at low volume.
 
 | Remote | Phone command |
 | --- | --- |

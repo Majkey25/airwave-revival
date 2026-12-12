@@ -22,7 +22,8 @@ public final class Trips extends Activity {
     static final int LIME = 0xff84ff49;
     private static final int INK = 0xff0b0d0b, SNOW = 0xfff6f7f3, MUTED = 0xffb9bdb6;
     private static final String CONNECT = "android.permission.BLUETOOTH_CONNECT";
-    private static final String FIRST = "On the goggles, select Pair phone in Airwave Link. Pair Snow2 in Bluetooth settings, then choose Send trip and a date.";
+    private static final String FIRST = "On the goggles, open Airwave Link › Pair phone. Choose Snow2 on this phone and check that both codes match.";
+    private static final String READY = "Snow2 paired. On the goggles, select Send trip and a date, then tap Receive trip here.";
     private final Handler ui = new Handler(Looper.getMainLooper());
     private LinearLayout body, detail;
     private TextView status, date, summary, count;
@@ -32,6 +33,7 @@ public final class Trips extends Activity {
     private File selected, pending;
     private Transfer transfer;
     private boolean busy;
+    private boolean paired;
 
     private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
@@ -72,7 +74,7 @@ public final class Trips extends Activity {
         text(body,"Trips",36,SNOW).setTypeface(Typeface.DEFAULT_BOLD);
         status = text(body,FIRST,16,MUTED);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        receive = action(body,"Receive trip",true,v -> {
+        receive = action(body,"Pair Snow2",true,v -> {
             if (transfer == null) choose();
             else cancel("Transfer cancelled");
         });
@@ -109,10 +111,20 @@ public final class Trips extends Activity {
         super.onSaveInstanceState(state);
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        boolean previous = paired;
+        paired = !Phone.paired(this).isEmpty();
+        if (!busy && transfer == null && (paired != previous || FIRST.contentEquals(status.getText()))) {
+            update(paired ? READY : FIRST);
+        }
+    }
+
     private void update(String message) {
         boolean idle = transfer == null && !busy;
         status.setText(message);
-        receive.setText(transfer == null ? "Receive trip" : "Cancel");
+        receive.setText(transfer != null ? "Cancel" : paired ? "Receive trip" :
+            Phone.permitted(this) ? "Pair Snow2" : "Set up Bluetooth");
         receive.setEnabled(!busy);
         save.setEnabled(idle);
         history.setEnabled(idle);
@@ -121,22 +133,29 @@ public final class Trips extends Activity {
     }
 
     private void choose() {
-        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(CONNECT) != PackageManager.PERMISSION_GRANTED) {
+        if (!Phone.permitted(this)) {
             requestPermissions(new String[]{CONNECT},1);
             return;
         }
         Phone.chooseHud(this,device -> {
+            paired = true;
             transfer = new Transfer(device);
             update("Connecting to Snow2…");
             ui.postDelayed(transfer.timeout,120000);
             new Thread(transfer,"Receive trip").start();
-        },this::update);
+        },error -> {
+            paired = !Phone.paired(this).isEmpty();
+            update(error);
+        });
     }
 
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results) {
         super.onRequestPermissionsResult(code,permissions,results);
-        if (code == 1 && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) choose();
-        else update("Allow Nearby devices to connect to Snow2.");
+        if (code == 1 && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            paired = !Phone.paired(this).isEmpty();
+            if (paired) update(READY);
+            else choose();
+        } else update("Allow Nearby devices in App info › Permissions to connect to Snow2.");
     }
 
     private File[] saved() {
@@ -280,10 +299,20 @@ public final class Trips extends Activity {
                 Trip trip = new Trip(TripTransfer.receive(s.getInputStream()));
                 if (cancelled) return;
                 File file = store(trip);
+                // Some Bluetooth stacks discard the last queued byte on local close.
+                // Let Snow2 read the receipt and disconnect first, with a bounded fallback.
+                Runnable close = () -> {
+                    try { s.close(); } catch (IOException ignored) {}
+                };
+                ui.postDelayed(close, 3000);
                 try {
                     out.writeByte(TripTransfer.SAVED);
                     out.flush();
+                    s.getInputStream().read();
+                } catch (IOException ignored) {
+                    // A remote close can signal EOF as a socket error. The file is already verified.
                 } finally {
+                    ui.removeCallbacks(close);
                     ui.post(() -> {
                         if (transfer != this) return;
                         ui.removeCallbacks(timeout);

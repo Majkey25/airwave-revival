@@ -16,7 +16,9 @@ import java.util.*;
 import java.text.SimpleDateFormat;
 
 public final class Hud extends Activity implements LocationListener, GpsStatus.Listener {
-    private static final int LIVE = 0, MAP = 1, MENU = 2, PICKER = 3;
+    private static final int LIVE = 0, MAP = 1, MENU = 2, PICKER = 3, WATCH = 4;
+    private final Stopwatch watch = new Stopwatch();
+    private Intent link;
     private final SimpleDateFormat clock = new SimpleDateFormat("HH:mm", Locale.US);
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -77,15 +79,20 @@ public final class Hud extends Activity implements LocationListener, GpsStatus.L
                     || stale || minute != clockMinute) {
                 if (minute != clockMinute) time = clock.format(new Date());
                 clockMinute = minute;
-                if (page == LIVE || page == MAP) screen.invalidate();
+                if (page == LIVE || page == MAP || page == WATCH) screen.invalidate();
             }
             ui.postDelayed(this, page == LIVE ? 200 : 750);
         }
     };
     private final BroadcastReceiver charge = new BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
-            int scale = i.getIntExtra("scale", 0);
-            battery = scale > 0 ? 100 * i.getIntExtra("level", -1) / scale : -1;
+            int scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, 0);
+            int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+            battery = scale > 0 && level >= 0 && level <= scale ? 100 * level / scale : -1;
+            // Snow2 reports EXTRA_PRESENT=false even with a working battery.
+            panel.charging = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                    == BatteryManager.BATTERY_STATUS_CHARGING;
+            screen.invalidate();
         }
     };
 
@@ -116,6 +123,8 @@ public final class Hud extends Activity implements LocationListener, GpsStatus.L
     @Override protected void onResume() {
         super.onResume();
         active = true;
+        link = getPackageManager().getLaunchIntentForPackage("com.majkeylab.airwavelink");
+        if (page == MENU && choice >= menuSize()) choice = 0;
         compass.start();
         screen.transition(0);
         sample.run();
@@ -213,7 +222,7 @@ public final class Hud extends Activity implements LocationListener, GpsStatus.L
         else if (page == MAP && map != null && map.zoomed()) {
             map.overview(motion);
             screen.invalidate();
-        } else if (page == MENU || page == MAP) show(LIVE, -1);
+        } else if (page != LIVE) show(LIVE, page == MAP ? 1 : -1);
         else finish();
     }
 
@@ -223,6 +232,8 @@ public final class Hud extends Activity implements LocationListener, GpsStatus.L
         show(MAP, 1);
         if (map != null) prefs.edit().putString("resort", resorts[index]).apply();
     }
+
+    private int menuSize() { return Panel.ROWS.length + (link == null ? 0 : 1); }
 
     private void changeSetting(int delta) {
         switch (choice) {
@@ -247,6 +258,13 @@ public final class Hud extends Activity implements LocationListener, GpsStatus.L
                 prefs.edit().putBoolean("motion", motion).apply();
                 break;
             case 5:
+                if (link != null) {
+                    try { startActivity(link); }
+                    catch (ActivityNotFoundException e) { link = null; choice = 0; }
+                    break;
+                }
+                // Without the companion, Return to Recon follows Motion.
+            case 6:
                 finish();
                 return;
         }
@@ -270,14 +288,20 @@ public final class Hud extends Activity implements LocationListener, GpsStatus.L
         } else if (page == MENU) {
             if (up || down) {
                 int old = choice;
-                choice = (choice + (up ? -1 : 1) + Panel.ROWS.length) % Panel.ROWS.length;
+                choice = (choice + (up ? -1 : 1) + menuSize()) % menuSize();
                 panel.moveSelection(old, choice, motion);
-            } else if (select || choice < Panel.ROWS.length - 1) changeSetting(left ? -1 : 1);
+            } else if (select || choice < 5) changeSetting(left ? -1 : 1);
+        } else if (page == LIVE) {
+            if (left) show(MAP, -1);
+            else if (right) show(MENU, 1);
+            else if (select) show(WATCH, 0);
+        } else if (page == WATCH) {
+            if (select) watch.toggle(SystemClock.elapsedRealtime());
+            else if (down) watch.reset();
         } else if (left || right) {
-            show(page == LIVE ? MAP : LIVE, right ? 1 : -1);
+            show(LIVE, right ? 1 : -1);
         } else if (select) {
-            if (page == LIVE) show(MENU, 1);
-            else if (map != null) map.zoom(motion);
+            if (map != null) map.zoom(motion);
         } else if (page == MAP && resorts.length > 1) {
             selectMap((index + (up ? 1 : resorts.length - 1)) % resorts.length);
         }
@@ -313,16 +337,21 @@ public final class Hud extends Activity implements LocationListener, GpsStatus.L
             }
             Location pos = SystemClock.elapsedRealtime() - received < 5000 ? fix : null;
             boolean moving = false;
+            int level = gauge < 0 ? battery : gauge;
             if (page == MAP && map != null) {
                 moving = map.draw(c, pos, panel, gpsState);
             } else if (page == MENU) {
-                moving = panel.menu(c, choice, style, compassStyle, theme, motion,
+                moving = panel.menu(c, choice, style, compassStyle, theme, motion, link != null,
                         titles.length > 0 ? titles[index] : "Unavailable");
+            } else if (page == WATCH) {
+                long elapsed = watch.elapsed(SystemClock.elapsedRealtime());
+                panel.stopwatch(c, time, level, elapsed, watch.running());
+                if (active && watch.running() && progress >= 1) postInvalidateDelayed(100 - elapsed % 100);
             } else if (page == PICKER) {
                 panel.picker(c, titles, cursor, index);
             } else if (page == LIVE) {
-                moving = panel.live(c, time, gauge < 0 ? battery : gauge, pos, gpsState,
-                        compassStyle, style, progress);
+                moving = panel.live(c, time, level, pos, gpsState, compassStyle, style, progress);
+                if (watch.running()) panel.timerIcon(c);
             } else panel.unavailable(c);
             if (active && (progress < 1 || moving)) postInvalidateDelayed(32);
         }

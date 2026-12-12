@@ -19,6 +19,8 @@ final class Panel {
     private final TextPaint ink = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF arc = new RectF(80, 41, 348, 309);
     private final RectF battery = new RectF(378, 12, 409, 29);
+    boolean charging;
+    private final Path bolt = new Path();
     private final Path needle = new Path();
     private final Path north = new Path();
     private float fromSpeed;
@@ -29,6 +31,13 @@ final class Panel {
     private long velocityAt, selectionAt;
 
     Panel() {
+        bolt.moveTo(6, -12);
+        bolt.lineTo(-8, 2);
+        bolt.lineTo(-1, 2);
+        bolt.lineTo(-5, 12);
+        bolt.lineTo(8, -3);
+        bolt.lineTo(1, -3);
+        bolt.close();
         north.moveTo(0,-15);
         north.lineTo(6,3);
         north.lineTo(0,0);
@@ -115,13 +124,47 @@ final class Panel {
     private void header(Canvas c, String time, int level, String status, boolean fix) {
         text(c, time, 14, 29, 24, foreground, Paint.Align.LEFT);
         center(c, status, 27, 19, fix ? accent : muted);
-        int color = level >= 0 && level <= 15 ? accent : foreground;
+        if (charging) drawBolt(c, 305, 20);
+        int color = charging || (level >= 0 && level <= 15) ? accent : foreground;
         text(c, level < 0 ? "?" : level + "%", 370, 28, 20, color, Paint.Align.RIGHT);
         stroke(color, 2);
         c.drawRoundRect(battery, 3, 3, ink);
         c.drawLine(413, 18, 413, 23, ink);
         ink.setStyle(Paint.Style.FILL);
         if (level > 0) c.drawRect(381, 15, 381 + level * .25f, 26, ink);
+    }
+
+    void drawBolt(Canvas c, int x, int y) {
+        c.save();
+        c.translate(x, y);
+        ink.setStyle(Paint.Style.FILL);
+        ink.setColor(accent);
+        c.drawPath(bolt, ink);
+        c.restore();
+    }
+
+    void timerIcon(Canvas c) {
+        stroke(accent, 2);
+        c.drawCircle(94, 21, 8, ink);
+        c.drawLine(92, 10, 96, 10, ink);
+        c.drawLine(94, 21, 97, 17, ink);
+    }
+
+    void stopwatch(Canvas c, String time, int level, long ms, boolean running) {
+        header(c, time, level, "Stopwatch", running);
+        String value = Stopwatch.display(ms);
+        center(c, value, 145, value.length() <= 7 ? 104 : value.length() <= 9 ? 82 : 68, foreground);
+        stroke(track, 4);
+        c.drawLine(25, 171, 403, 171, ink);
+        if (ms % 60000 != 0) {
+            stroke(accent, 4);
+            c.drawLine(25, 171, 25 + 378 * (ms % 60000) / 60000f, 171, ink);
+        }
+        if (running || ms == 0) center(c, running ? "OK   Pause" : "OK   Start", 219, 25, accent);
+        else {
+            text(c, "OK   Resume", 25, 219, 25, accent, Paint.Align.LEFT);
+            text(c, "↓   Reset", 403, 219, 25, muted, Paint.Align.RIGHT);
+        }
     }
 
     void drawNorth(Canvas c, float x, float y, float scale) {
@@ -274,16 +317,18 @@ final class Panel {
         return TextUtils.ellipsize(name, ink, width, TextUtils.TruncateAt.END).toString();
     }
 
-    boolean menu(Canvas c, int choice, int style, int compass, int theme, boolean motion, String resort) {
-        text(c, "Display", 16, 27, 24, foreground, Paint.Align.LEFT);
+    boolean menu(Canvas c, int choice, int style, int compass, int theme, boolean motion, boolean link, String resort) {
+        text(c, "Menu", 16, 27, 24, foreground, Paint.Align.LEFT);
         float progress = motion ? ease(selectionAt, 135) : 1;
-        float top = 36 + (fromRow + (choice - fromRow) * progress) * 33;
+        int step = link ? 28 : 33;
+        float top = 36 + (fromRow + (choice - fromRow) * progress) * step;
         ink.setColor(accent);
-        c.drawRect(8, top, 420, top + 31, ink);
-        for (int i = 0; i < ROWS.length; i++) {
-            int y = 59 + i * 33;
-            boolean selected = y - 8 >= top && y - 8 < top + 31;
-            text(c, ROWS[i], 20, y, 23, selected ? background : foreground, Paint.Align.LEFT);
+        c.drawRect(8, top, 420, top + step - 2, ink);
+        for (int i = 0; i < ROWS.length + (link ? 1 : 0); i++) {
+            int y = 43 + step / 2 + i * step;
+            boolean selected = y - 8 >= top && y - 8 < top + step - 2;
+            String label = link && i == 5 ? "Airwave Link" : ROWS[Math.min(i, ROWS.length - 1)];
+            text(c, label, 20, y, 23, selected ? background : foreground, Paint.Align.LEFT);
             String value = i == 0 ? shortTitle(resort, 23, 310) : i == 1 ? STYLES[style] : i == 2 ? COMPASS[compass] :
                     i == 3 ? THEMES[theme] : i == 4 ? (motion ? "On" : "Off") : "";
             text(c, value, 405, y, 23, selected ? background : accent, Paint.Align.RIGHT);

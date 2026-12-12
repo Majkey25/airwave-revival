@@ -11,13 +11,18 @@
 
 | Starting point | Action |
 | --- | --- |
-| Speed | Left or Right opens the saved map. Select opens Display. Back returns to Recon. |
-| Display | Select the first row, **Map**, to list resorts. Choose with Up or Down, then Select to save and open. Back cancels browsing. |
-| Display settings | Up or Down picks a row. Left, Right or Select changes it. Back returns to speed. |
+| Speed | Left opens the saved map. Right opens the menu. OK (Select) opens the stopwatch. Back returns to Recon. |
+| Stopwatch | OK starts, pauses or resumes. Down resets only while paused. Back keeps the time and returns to speed. |
+| Menu | Select **Map** to list resorts. Choose with Up or Down, then Select to save and open. Back cancels browsing. |
+| Menu settings | Up or Down picks a row. Left, Right or OK changes a setting. Use OK to open Airwave Link if installed. Back returns to speed. |
 | Map at 1× | Up or Down switches resorts. Select zooms in. Left, Right or Back returns to speed. |
 | Zoomed map | All four arrows pan. Select cycles 2×, 4×, 8× and 1×. Back returns straight to 1×. The small box above the map shows the visible area. |
 
 Speed styles are **Combined**, **Digits** and **Dial**. Compass styles are **Needle**, **Ribbon** and **Bearing**. The arrow points toward magnetic north. Test away from metal and electronics before trusting a bearing. Choose black with green, red or white accents, or white with black. Turning Motion off keeps the readings live.
+
+The lightning bolt means the HUD reports active charging. A small stopwatch beside the clock means the timer is running. It keeps time while you browse maps. Pause before resetting. Exiting Airwave Local or restarting it can clear the timer. It does not change the original recording.
+
+![Paused stopwatch with resume and reset controls](stopwatch.png)
 
 ## Maps
 

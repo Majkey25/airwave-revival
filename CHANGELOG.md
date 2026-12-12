@@ -1,5 +1,11 @@
 # Change log
 
+## [1.5.0](https://github.com/Majkey25/airwave-revival/releases/tag/v1.5.0) | 12 December 2026
+
+* **Airwave Local 1.5** | Left opens the map, Right opens the menu and OK opens the stopwatch. A lightning bolt shows charging. The menu opens Airwave Link when installed.
+* **Airwave Link 1.1 for Snow2 and 1.2 for Android** | Guided pairing, automatic selection of a single paired Snow2 and a more reliable transfer receipt. [Download the phone APK](https://github.com/Majkey25/airwave-revival/releases/latest/download/phone.apk) or [scan the QR code](docs/LINK.md).
+* **Update later 1.1** | Marks only matching English activation reminders as read when it handles the update action. The original history and startup services remain available.
+
 ## [1.4.0](https://github.com/Majkey25/airwave-revival/releases/tag/v1.4.0) | 12 December 2026
 
 First public bundle. The bundle version follows the dashboard. Each Android package has its own version.

@@ -23,6 +23,8 @@ Build in a separate checkout from the release. Self-signed copies have different
 python -B -m unittest discover -s tests -v
 javac -encoding UTF-8 -d .reference/tmp/classes apps/shared/TripTransfer.java apps/phone/Trip.java tests/CheckTransfer.java
 java -cp .reference/tmp/classes com.majkeylab.airwavephone.CheckTransfer
+javac -encoding UTF-8 -d .reference/tmp/classes apps/hud/Stopwatch.java tests/CheckStopwatch.java
+java -cp .reference/tmp/classes com.majkeylab.airwave.CheckStopwatch
 ```
 
 The Java runner optionally accepts pairs of input DAY and unused output GPX paths. It refuses to overwrite an existing GPX. To validate real exports separately, store the official [GPX 1.1 schema](https://www.topografix.com/GPX/1/1/gpx.xsd) as `.reference/gpx.xsd`, check its [source digest](research/SOURCES.md), then run `java tests/CheckGpx.java` after the USB export. Keep the results private. The public workflow uses synthetic inputs only.

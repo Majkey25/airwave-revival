@@ -7,7 +7,7 @@
 
 **Use Oakley Airwave 1.5 goggles offline.** Read speed and magnetic heading, browse five ski areas with the glove remote and take a recorded trip home as GPX. The original Recon dashboard stays available. No account, root, firmware flash or running server required.
 
-[**Download the complete ZIP**](https://github.com/Majkey25/airwave-revival/releases/latest/download/airwave-revival.zip) · [Install on Snow2](INSTALL.md) · [Remote controls](docs/SKIING.md) · [Android companion](docs/LINK.md) · [Undo changes](RECOVERY.md)
+[**Download Android app**](https://github.com/Majkey25/airwave-revival/releases/latest/download/phone.apk) · [Scan QR code](docs/LINK.md) · [**Download complete ZIP**](https://github.com/Majkey25/airwave-revival/releases/latest/download/airwave-revival.zip) · [Install on Snow2](INSTALL.md) · [Remote controls](docs/SKIING.md) · [Undo changes](RECOVERY.md)
 
 | Airwave Local · waiting for a fix | Kronplatz · 2× |
 | :---: | :---: |
@@ -19,14 +19,14 @@ Actual 428 × 240 HUD captures. Map © [OpenStreetMap contributors](https://www.
 
 1. Check for **Recon Snow2, Recon 3.0 build 6766, Android 4.1.1**. This is the only tested combination. Other firmware, Recon Jet, MOD and Flight are unverified.
 2. Extract **airwave-revival.zip** from [Releases](https://github.com/Majkey25/airwave-revival/releases/latest). GitHub’s automatic source archives do not include APKs.
-3. [Back up the device and install Airwave Local](INSTALL.md). Open **Apps → Airwave Local**. Select twice opens the resort list. Back returns to the original interface.
+3. [Back up the device and install Airwave Local](INSTALL.md). Open **Apps → Airwave Local**. From speed, press **Left** for the map, **Right** for the menu or **OK** for the stopwatch. Right then OK lists resorts. Back from speed returns to Recon.
 
 | Download | Install on | What it does |
 | --- | --- | --- |
-| [hud.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/hud.apk) | Snow2 | Airwave Local. Speed, three compass styles, five maps, zoom and pan. |
+| [hud.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/hud.apk) | Snow2 | Airwave Local. Speed, compass, charging indicator, five interactive maps and stopwatch. |
 | [link.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/link.apk) | Snow2 | Optional Airwave Link. Choose a finished trip or use media controls. |
 | [phone.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/phone.apk) | Android 8 or later | Airwave Link companion. Preview the route offline, save GPX and control the active player. |
-| [offline.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/offline.apk) | Snow2 | Optional **Update later** handler for the recurring activation reminder. No permissions. |
+| [offline.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/offline.apk) | Snow2 | Optional **Update later** handler. Also marks matching English reminders as read. No permissions. |
 
 The companion is optional. [USB export](INSTALL.md#export-by-usb) works without installing an app on either device. The original recorder owns runs, jumps and statistics. The reminder helper leaves the initial safety screen and startup services in place.
 
@@ -44,7 +44,7 @@ Coverage is partial. Check signs and closures at the resort. Stop before using m
 
 ## Tested scope
 
-A physical Snow2 and Huawei YAL-L21 completed a Bluetooth trip transfer. The GPX saved on the phone matched an independent USB conversion byte for byte. Media commands reached the phone in silent mode. Spotify playback, newer Samsung phones, a cold boot with the reminder helper and all-day battery life remain unverified.
+A physical Snow2 and Huawei YAL-L21 completed two consecutive Bluetooth trip transfers on this release. In an earlier test the phone GPX matched an independent USB conversion byte for byte. Media commands reached the phone in silent mode. Spotify playback, newer Samsung phones, a cold boot with the new reminder helper and all-day battery life remain unverified.
 
 [Hardware profile](DEVICE_PROFILE.md) · [Test evidence](TEST_RESULTS.md) · [Known limits](TODO.md) · [Research](RESEARCH.md) · [Build guide](BUILD.md) · [Change log](CHANGELOG.md)
 

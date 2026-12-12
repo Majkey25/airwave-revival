@@ -2,7 +2,15 @@
 
 The following observations apply to the [tested Snow2 build](DEVICE_PROFILE.md) and a Huawei YAL-L21 running Android 10. Tests took place in December 2026. Private captures, GPS data and identifiers are excluded.
 
-## Device checks
+## Version 1.5.0
+
+* The physical HUD reported USB power and charging at 89%. The lightning bolt appeared on speed, map and stopwatch. The reported level later reached 92%. Unplugging and the full-charge transition remain untested.
+* ADB direction keys opened the saved map and menu on the correct sides. Zoom, panning, Back, the Link shortcut and the stopwatch worked. Down preserved a running timer. After leaving and returning to it, pause held the reading and Down reset it. New controls still need a glove test.
+* The update action marked ten matching messages read. The unrelated unread group stayed at one, all message IDs remained and a second invocation left the flags unchanged. A full restart with version 1.1 remains untested.
+* Bluetooth pairing switched the Huawei from Pair Snow2 to Receive trip. The first test exposed a lost receipt. After changing socket shutdown, both devices confirmed two consecutive transfers of the same recording. Silent mode reported all three media commands. Removed the test app, private data and test pairing. The phone's original Bluetooth, network, volume and accessibility settings matched before and after.
+* The four installed APKs matched their local SHA-256 digests. The QR image decoded to the direct GitHub phone download. Host checks covered stopwatch start, pause, resume, reset, hour rollover and the transfer and GPX tests below.
+
+## Earlier device checks
 
 | Test | Result | Boundary |
 | --- | --- | --- |
@@ -19,6 +27,8 @@ The following observations apply to the [tested Snow2 build](DEVICE_PROFILE.md) 
 | Package verification | All four installed APKs were read back and matched the release files. The checked installer previewed a missing app, installed the reminder helper and recognized an identical package. | On these targets only. |
 
 ## Measurements
+
+Short USB samples with the same speed screen, no GPS fix and unchanged settings measured 0.37% aggregate CPU and 20,918 kB proportional memory on 1.4. Two 1.5 samples measured 0.91% and 1.04%, with 17,649 and 21,596 kB respectively. Each sample lasted about 12.6 seconds. Compass activity varied. These observations do not establish an energy saving or a runtime estimate.
 
 With USB connected, the same speed screen, no GPS fix and matching display options, Airwave Local 1.3 and 1.4 each used about 0.79% aggregate CPU over approximately 12 seconds. Proportional memory was 18,820 kB and 18,017 kB respectively. One short sample per version cannot demonstrate a lasting improvement or predict battery life. The two optional HUD apps do not start a boot service.
 

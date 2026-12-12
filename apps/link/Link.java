@@ -95,8 +95,8 @@ public final class Link extends Activity {
         else if (!picking && item == 0) chooseDay();
         else if (!picking && item == 2) {
             try {
-                startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
-                    .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120));
+                startActivityForResult(new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
+                    .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120), 1);
             } catch (RuntimeException e) { message("Pairing unavailable", "Check Bluetooth settings"); }
         } else {
             session = new Session(picking ? files.get(trip) : null);
@@ -104,6 +104,14 @@ public final class Link extends Activity {
             screen.setKeepScreenOn(true);
             ui.postDelayed(session.timeout, 120000);
             new Thread(session, "Airwave Link").start();
+        }
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == 1 && result > 0) {
+            item = 0;
+            message("Choose Snow2", "Phone Bluetooth   •   Match the codes");
         }
     }
 
@@ -207,7 +215,12 @@ public final class Link extends Activity {
                     }
                     if (cancelled) return;
                     TripTransfer.send(out, data);
-                    if (in.read() != TripTransfer.SAVED) throw new IOException("No receipt");
+                    try {
+                        if (in.read() != TripTransfer.SAVED) throw new IOException("No receipt");
+                    } catch (IOException missing) {
+                        ui.post(() -> finishWith("No receipt", "Check Saved trips on the phone"));
+                        return;
+                    }
                     ui.post(() -> finishWith("Trip saved", "Open the trip on your phone"));
                 }
             } catch (IOException | SecurityException | InterruptedException e) {

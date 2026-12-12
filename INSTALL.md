@@ -43,15 +43,21 @@ python -B tools/install.py --serial HUD_SERIAL hud --apply
 
 The first command only previews. The second installs exactly one app after checking the device build and APK digest, then pulls back the installed APK to compare it. An identical install is left alone. If a different version exists, review it first. To replace it, add `--update` to both commands. The installer saves the previous APK before trying an in-place update. Never uninstall to bypass a signature mismatch.
 
-Exit the Apps grid and reopen **Apps → Airwave Local**. It can take a second visit for the new icon to appear. Test Left or Right, Select to zoom and Back. Return to the original dashboard. Try the glove remote before disconnecting. No PC is needed to launch it again. [Everyday guide](docs/SKIING.md)
+Reopen **Apps → Airwave Local**. It can take a second visit for the icon to appear. Test Left for the map, Select to zoom and Back twice. From speed, try Right for the menu and OK for the stopwatch. Back from speed returns to Recon. Try the glove remote before disconnecting. [Everyday guide](docs/SKIING.md)
 
 ## Optional Bluetooth transfer
 
-Repeat the preview and install with **link** in place of **hud**. Install **apps/phone.apk** on your Android phone only. Android 8 is the minimum. Use the normal package installer, or if you already use ADB, verify `adb -s PHONE_SERIAL shell getprop ro.product.model` first and run `adb -s PHONE_SERIAL install -r apps/phone.apk`. Do not change global security settings. Follow the [pairing and GPX guide](docs/LINK.md).
+Repeat the preview and install with **link** in place of **hud**. On your Android 8 or newer phone, [download phone.apk](https://github.com/Majkey25/airwave-revival/releases/latest/download/phone.apk) and open the download. The [pairing and GPX guide](docs/LINK.md) includes a QR code. No USB debugging is needed on the phone.
 
 ## Optional Update later
 
-Only for a working dashboard with the recurring update reminder on this build. Repeat the two installer commands with **offline**. This app has no launcher icon. To choose the handler while the original dashboard is open, run
+Only use this on the tested build if the original dashboard works. The first time the helper handles the reminder, it also marks matching English **Update and activate your HUD** messages as read, even with **Just once**. For a record of prior read flags, save the following output privately before enabling it.
+
+```powershell
+adb -s HUD_SERIAL shell content query --uri content://com.reconinstruments.messagecenter/Messages --projection _id:CategoryID:Processed:Text:Timestamp
+```
+
+Repeat the installer commands with **offline**. This app has no launcher icon. To choose the handler while the original dashboard is open, run
 
 ```powershell
 adb -s HUD_SERIAL shell am start -a RECON_UPDATE_AND_ACTIVATE
@@ -59,7 +65,7 @@ adb -s HUD_SERIAL shell am start -a RECON_UPDATE_AND_ACTIVATE
 
 In Android’s chooser select **Update later** and **Just once**. Confirm that you return to your screen. Run the command again and select **Update later → Always** to remember it. Choose by label. The original handler may appear as **Demo Videos**. On a PC with this exact device you can use the remote’s arrows and Select to move focus.
 
-This applies to the reminder action, including a message shortcut that uses it. It does not activate the goggles, start an update or remove the first safety screen. That screen also starts original services. Skip this option if the chooser differs or if you need the original action. [Remove the helper](RECOVERY.md).
+This handles only the update action and marks matching messages read when invoked. It leaves history, activation, firmware and the first safety screen intact. That screen starts original services. Skip this option if the chooser differs or if you need the original action. [Remove the helper](RECOVERY.md).
 
 ## Export by USB
 
