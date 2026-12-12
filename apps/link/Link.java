@@ -120,10 +120,17 @@ public final class Link extends Activity {
             if (event.getRepeatCount() == 0) select();
             return true;
         }
+        if (music) {
+            if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                if (event.getRepeatCount() == 0)
+                    session.keys.offer(code == KeyEvent.KEYCODE_DPAD_LEFT ? (int)'B' : (int)'N');
+                return true;
+            }
+            return super.onKeyDown(code, event);
+        }
         if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) {
             int dir = code == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1;
-            if (music && event.getRepeatCount() == 0) session.keys.offer(dir == -1 ? (int)'N' : (int)'B');
-            else if (title == null) {
+            if (title == null) {
                 if (picking) trip = (trip + dir + dates.size()) % dates.size();
                 else item = (item + dir + MENU.length) % MENU.length;
                 screen.invalidate();
@@ -170,6 +177,51 @@ public final class Link extends Activity {
             message(line, caption);
         }
 
+        private void serveMusic(Set<BluetoothDevice> paired) throws IOException, InterruptedException {
+            // Keep the SDP record and channel stable while this screen is open.
+            BluetoothDevice peer = null;
+            while (!cancelled) {
+                BluetoothSocket next = listener.accept();
+                client = next;
+                try {
+                    if (cancelled) return;
+                    BluetoothDevice device = next.getRemoteDevice();
+                    if (!paired.contains(device) || device.getBondState() != BluetoothDevice.BOND_BONDED
+                            || (peer != null && !peer.equals(device))) continue;
+                    peer = device;
+                    OutputStream out = next.getOutputStream();
+                    out.write(0);
+                    out.flush();
+                    ui.post(() -> {
+                        if (session != this || client != next) return;
+                        ui.removeCallbacks(timeout);
+                        keys.clear();
+                        music = true;
+                        screen.setKeepScreenOn(false);
+                        message("Music connected", "<< Previous    OK Play / pause    >> Next");
+                    });
+                    while (!cancelled) {
+                        Integer key = keys.poll(5, TimeUnit.SECONDS);
+                        if (cancelled || (key != null && key < 0)) return;
+                        out.write(key == null ? 0 : key);
+                        out.flush();
+                    }
+                } catch (IOException dropped) {
+                    if (cancelled) return;
+                    ui.post(() -> {
+                        if (session != this) return;
+                        music = false;
+                        message("Waiting for phone", "Reconnect in Music   •   Back to exit");
+                        ui.removeCallbacks(timeout);
+                        ui.postDelayed(timeout, 45000);
+                    });
+                } finally {
+                    try { next.close(); } catch (IOException ignored) {}
+                    client = null;
+                }
+            }
+        }
+
         @Override public void run() {
             try {
                 BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
@@ -178,54 +230,46 @@ public final class Link extends Activity {
                 listener = adapter.listenUsingRfcommWithServiceRecord("Airwave Link",
                     file == null ? TripTransfer.MUSIC : TripTransfer.TRIPS);
                 if (cancelled) return;
+                if (file == null) {
+                    serveMusic(paired);
+                    return;
+                }
                 client = listener.accept();
                 listener.close();
                 listener = null;
                 if (cancelled || !paired.contains(client.getRemoteDevice())) throw new IOException("Pair first");
                 OutputStream out = client.getOutputStream();
-                if (file == null) {
-                    ui.post(() -> {
-                        if (session != this) return;
-                        ui.removeCallbacks(timeout);
-                        music = true;
-                        screen.setKeepScreenOn(false);
-                        message("OK   Play / pause", "↑ Next       ↓ Previous");
-                    });
-                    while (!cancelled) {
-                        Integer key = keys.poll(5, TimeUnit.SECONDS);
-                        if (cancelled || (key != null && key < 0)) return;
-                        out.write(key == null ? 0 : key);
-                        out.flush();
-                    }
-                } else {
-                    DataInputStream in = new DataInputStream(client.getInputStream());
-                    int code = in.readUnsignedShort();
-                    if (code < 1000 || code > 9999) throw new IOException("Invalid code");
-                    ui.post(() -> {
-                        if (session != this) return;
-                        confirming = true;
-                        message("Send to " + code + "?", "Match phone code   •   OK to send");
-                    });
-                    approval.await();
-                    if (cancelled) return;
-                    byte[] data = read(file);
-                    if (!Arrays.equals(data, read(file))) {
-                        ui.post(() -> finishWith("Trip changed", "Stop recording and retry"));
-                        return;
-                    }
-                    if (cancelled) return;
-                    TripTransfer.send(out, data);
-                    try {
-                        if (in.read() != TripTransfer.SAVED) throw new IOException("No receipt");
-                    } catch (IOException missing) {
-                        ui.post(() -> finishWith("No receipt", "Check Saved trips on the phone"));
-                        return;
-                    }
-                    ui.post(() -> finishWith("Trip saved", "Open the trip on your phone"));
-                }
+                sendTrip(out);
             } catch (IOException | SecurityException | InterruptedException e) {
                 ui.post(() -> finishWith("Link closed", "Check pairing and retry"));
             } finally { close(); }
+        }
+
+        private void sendTrip(OutputStream out) throws IOException, InterruptedException {
+            DataInputStream in = new DataInputStream(client.getInputStream());
+            int code = in.readUnsignedShort();
+            if (code < 1000 || code > 9999) throw new IOException("Invalid code");
+            ui.post(() -> {
+                if (session != this) return;
+                confirming = true;
+                message("Send to " + code + "?", "Match phone code   •   OK to send");
+            });
+            approval.await();
+            if (cancelled) return;
+            byte[] data = read(file);
+            if (!Arrays.equals(data, read(file))) {
+                ui.post(() -> finishWith("Trip changed", "Stop recording and retry"));
+                return;
+            }
+            if (cancelled) return;
+            TripTransfer.send(out, data);
+            try {
+                if (in.read() != TripTransfer.SAVED) throw new IOException("No receipt");
+            } catch (IOException missing) {
+                ui.post(() -> finishWith("No receipt", "Check Saved trips on the phone"));
+                return;
+            }
+            ui.post(() -> finishWith("Trip saved", "Open the trip on your phone"));
         }
     }
 
@@ -243,6 +287,19 @@ public final class Link extends Activity {
         @Override protected void onDraw(Canvas canvas) {
             canvas.scale(getWidth()/428f, getHeight()/240f);
             canvas.drawColor(Color.BLACK);
+            if (music) {
+                line(canvas, "MUSIC", 22, 38, 21, GREEN);
+                line(canvas, "Connected", 294, 38, 19, GREEN);
+                paint.setTextAlign(Paint.Align.CENTER);
+                line(canvas, "<<", 69, 132, 46, Color.WHITE);
+                line(canvas, "OK", 214, 132, 46, GREEN);
+                line(canvas, ">>", 359, 132, 46, Color.WHITE);
+                line(canvas, "Previous", 69, 178, 21, 0xffc7ccc5);
+                line(canvas, "Play / pause", 214, 178, 21, Color.WHITE);
+                line(canvas, "Next", 359, 178, 21, 0xffc7ccc5);
+                paint.setTextAlign(Paint.Align.LEFT);
+                return;
+            }
             line(canvas, picking ? "TRIPS   /   UTC" : "AIRWAVE   /   LINK", 23, 36, 20, GREEN);
             if (title != null) {
                 line(canvas, title, 22, 126, 36, Color.WHITE);
