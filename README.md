@@ -38,6 +38,22 @@ Tap **?** on any tab for [English guides](docs/PHONE.md). Choose **Česky** for 
 * **Music** | Test **« Previous**, **OK** and **Next »** silently. The phone controls its active player.
 * **HUD** | [View and control the Snow2 display](docs/LINK.md#second-screen) with both devices connected to a trusted computer through ADB.
 
+## Did the phone save my trip?
+
+If Link shows **No receipt**, look in **Saved trips** on the phone first. The connection can drop after the phone has received the recording but before the goggles see the reply.
+
+```mermaid
+sequenceDiagram
+    participant Link as Snow2 Link
+    participant Phone as Phone
+    Link->>Phone: Length, hash and trip bytes
+    Phone->>Phone: Validate transfer and save trip
+    Phone-->>Link: SAVED receipt
+    Link->>Link: Show Trip saved
+```
+
+[TripTransfer](apps/shared/TripTransfer.java) defines the wire format. [Link](apps/link/Link.java) waits for the receipt. Open the saved trip on the phone to export GPX. The receipt only covers the transfer to the phone.
+
 ## Resort maps
 
 Solid blue runs are beginner or easy, red intermediate and black with white edges advanced or expert. Gray means another or missing grade. Dashed amber lines mark lifts. Local signs can differ. The phone atlas covers named downhill areas across 70 country codes. The goggles carry only the five maps below.
