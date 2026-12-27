@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,6 +88,38 @@ class TripTests(unittest.TestCase):
         doc = ET.fromstring(trips.convert(data)[0])
         self.assertEqual(len(doc.findall(".//{*}trkseg")), 2)
         self.assertEqual(doc.findall(".//{*}time")[1].text, "2026-12-12T00:00:00Z")
+
+    def test_failed_write_allows_retry(self) -> None:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".reference/tmp") as tmp:
+            src = Path(tmp)
+            data = self.header + self.day + self.point
+            (src / "DAY01.RIB").write_bytes(data)
+            dest = src / "gpx"
+            original = Path.open
+
+            def interrupt(path, mode="r", *args, **kwargs):
+                if mode != "xb":
+                    return original(path, mode, *args, **kwargs)
+                stream = original(path, mode, *args, **kwargs)
+
+                write = stream.write
+
+                def fail(xml):
+                    write(xml[:10])
+                    raise OSError("disk full")
+
+                stream.write = fail
+                return stream
+
+            with (
+                patch.object(Path, "open", interrupt),
+                self.assertRaisesRegex(OSError, "disk full"),
+            ):
+                trips.export(src, dest)
+            self.assertEqual(list(dest.glob("*.gpx")), [])
+            self.assertEqual(trips.export(src, dest), 1)
+            (out,) = dest.glob("*.gpx")
+            self.assertEqual(out.read_bytes(), trips.convert(data)[0])
 
     def test_repeat_export_preserves_originals(self) -> None:
         with tempfile.TemporaryDirectory(dir=ROOT / ".reference/tmp") as tmp:
