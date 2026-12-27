@@ -1,5 +1,9 @@
 # Change log
 
+## [1.6.1](https://github.com/Majkey25/airwave-revival/releases/tag/v1.6.1) | 27 December 2026
+
+* **Desktop GPX export** | If a write fails, the exporter removes its incomplete file so you can free space and retry. Existing exports and the Android apps are unchanged.
+
 ## [1.6.0](https://github.com/Majkey25/airwave-revival/releases/tag/v1.6.0) | 12 December 2026
 
 * **Airwave Local 1.6** | Solid blue, red and outlined black pistes, dashed amber lifts and a simpler zoom readout. The separate Link apps can read the dashboard theme.

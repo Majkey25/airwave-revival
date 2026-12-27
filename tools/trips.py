@@ -2,9 +2,11 @@
 
 import argparse
 import hashlib
+import os
 import struct
 import subprocess
 from collections.abc import Iterator
+from contextlib import suppress
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -113,8 +115,18 @@ def export(source: Path, dest: Path) -> int:
                 if out.read_bytes() != xml:
                     raise FileExistsError(f"Different export already exists at {out}")
             else:
-                with out.open("xb") as stream:
-                    stream.write(xml)
+                stream = out.open("xb")
+                created = None
+                try:
+                    with stream:
+                        created = os.fstat(stream.fileno())
+                        stream.write(xml)
+                except OSError:
+                    # A different file may have taken this name during the write.
+                    with suppress(OSError):
+                        if created is not None and os.path.samestat(created, out.stat()):
+                            out.unlink()
+                    raise
             total += count
         print(f"{path.name} | {count} timed samples")
     return total
