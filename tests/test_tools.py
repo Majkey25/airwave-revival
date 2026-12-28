@@ -89,6 +89,26 @@ class TripTests(unittest.TestCase):
         self.assertEqual(len(doc.findall(".//{*}trkseg")), 2)
         self.assertEqual(doc.findall(".//{*}time")[1].text, "2026-12-12T00:00:00Z")
 
+    def test_existing_export_bytes_with_gap_and_optional_fields(self) -> None:
+        # A repeat export compares the entire file, including the XML declaration.
+        sparse = bytes.fromhex("0e1e30 00000000 00000000 0000 d8f0 0000 00 0000")
+        xml, count = trips.convert(self.header + self.day + self.point + sparse)
+        self.assertEqual(count, 2)
+        self.assertEqual(
+            xml,
+            b"<?xml version='1.0' encoding='utf-8'?>\n"
+            b'<gpx xmlns="http://www.topografix.com/GPX/1/1" '
+            b'xmlns:aw="urn:airwave-revival:snow2:1" version="1.1" creator="Airwave Revival">'
+            b'<trk><name>Snow2</name><trkseg><trkpt lat="-50.50000000" lon="-15.25000000">'
+            b"<ele>-5</ele><time>2026-12-11T14:30:45Z</time><sat>8</sat>"
+            b"<extensions><aw:speedKmh>36.0</aw:speedKmh><aw:accuracyM>5</aw:accuracyM>"
+            b"<aw:pressureHpa>960.00</aw:pressureHpa><aw:temperatureC>-5</aw:temperatureC>"
+            b"</extensions></trkpt></trkseg><trkseg>"
+            b'<trkpt lat="0.00000000" lon="0.00000000"><time>2026-12-11T14:30:48Z</time>'
+            b"<extensions><aw:speedKmh>0.0</aw:speedKmh><aw:accuracyM>0</aw:accuracyM>"
+            b"</extensions></trkpt></trkseg></trk></gpx>",
+        )
+
     def test_failed_write_allows_retry(self) -> None:
         with tempfile.TemporaryDirectory(dir=ROOT / ".reference/tmp") as tmp:
             src = Path(tmp)

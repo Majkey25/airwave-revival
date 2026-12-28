@@ -8,8 +8,8 @@ import subprocess
 from collections.abc import Iterator
 from contextlib import suppress
 from datetime import UTC, date, datetime, timedelta
+from io import BytesIO
 from pathlib import Path
-from xml.etree import ElementTree as ET
 
 from capture import ROOT, digest, target
 
@@ -28,7 +28,7 @@ def coordinate(raw: bytes, limit: int) -> float:
     return -value if sign_minutes & 128 else value
 
 
-def observations(data: bytes) -> Iterator[tuple[datetime, ET.Element]]:
+def observations(data: bytes) -> Iterator[tuple[datetime, bytes]]:
     if not data.startswith(HEADER) or (len(data) - len(HEADER)) % RECORD.size:
         raise ValueError(
             "Unexpected DAY header or partial record. Keep the original and retry after recording stops."
@@ -46,7 +46,7 @@ def observations(data: bytes) -> Iterator[tuple[datetime, ET.Element]]:
         pressure,
         temp,
         quality,
-    ) in RECORD.iter_unpack(data[len(HEADER) :]):
+    ) in RECORD.iter_unpack(memoryview(data)[len(HEADER) :]):
         if hour & 128:
             day = date(2000 + (hour & 127), minute, second)
             continue  # Date markers have no time of day.
@@ -59,45 +59,47 @@ def observations(data: bytes) -> Iterator[tuple[datetime, ET.Element]]:
             day += timedelta(days=1)
             when += timedelta(days=1)
         last = when
-        point = ET.Element(
-            "trkpt", lat=f"{coordinate(lat, 90):.8f}", lon=f"{coordinate(lon, 180):.8f}"
+        # Only numbers and UTC timestamps enter the XML. Keep the original byte
+        # format so repeat exports still match files made with ElementTree.
+        point = (
+            f'<trkpt lat="{coordinate(lat, 90):.8f}" lon="{coordinate(lon, 180):.8f}">'
         )
         if altitude != -10000:
-            ET.SubElement(point, "ele").text = str(altitude)
-        ET.SubElement(point, "time").text = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+            point += f"<ele>{altitude}</ele>"
+        point += f"<time>{when:%Y-%m-%dT%H:%M:%SZ}</time>"
         if quality >> 10:
-            ET.SubElement(point, "sat").text = str(quality >> 10)
-        extensions = ET.SubElement(point, "extensions")
-        ET.SubElement(extensions, "aw:speedKmh").text = f"{speed / 10:.1f}"
-        ET.SubElement(extensions, "aw:accuracyM").text = str(quality & 1023)
+            point += f"<sat>{quality >> 10}</sat>"
+        point += (
+            f"<extensions><aw:speedKmh>{speed / 10:.1f}</aw:speedKmh>"
+            f"<aw:accuracyM>{quality & 1023}</aw:accuracyM>"
+        )
         if pressure:
-            ET.SubElement(extensions, "aw:pressureHpa").text = f"{pressure / 50:.2f}"
+            point += f"<aw:pressureHpa>{pressure / 50:.2f}</aw:pressureHpa>"
         if temp:
-            ET.SubElement(extensions, "aw:temperatureC").text = str(temp - 40)
-        yield when, point
+            point += f"<aw:temperatureC>{temp - 40}</aw:temperatureC>"
+        yield when, (point + "</extensions></trkpt>").encode("utf-8")
 
 
 def convert(data: bytes) -> tuple[bytes, int]:
-    root = ET.Element(
-        "gpx",
-        {"xmlns": GPX, "xmlns:aw": EXT, "version": "1.1", "creator": "Airwave Revival"},
+    xml = BytesIO()
+    xml.write(
+        (
+            "<?xml version='1.0' encoding='utf-8'?>\n"
+            f'<gpx xmlns="{GPX}" xmlns:aw="{EXT}" version="1.1" creator="Airwave Revival">'
+            "<trk><name>Snow2</name><trkseg>"
+        ).encode("utf-8")
     )
-    track = ET.SubElement(root, "trk")
-    ET.SubElement(track, "name").text = "Snow2"
     previous: datetime | None = None
-    segment = ET.SubElement(track, "trkseg")
     count = 0
     for when, point in observations(data):
         # Do not draw straight lines across gaps in the one-second recording.
         if previous and when - previous > timedelta(seconds=2):
-            segment = ET.SubElement(track, "trkseg")
-        segment.append(point)
+            xml.write(b"</trkseg><trkseg>")
+        xml.write(point)
         previous = when
         count += 1
-    return (
-        ET.tostring(root, encoding="utf-8", xml_declaration=True) if count else b"",
-        count,
-    )
+    xml.write(b"</trkseg></trk></gpx>")
+    return (xml.getvalue() if count else b"", count)
 
 
 def export(source: Path, dest: Path) -> int:

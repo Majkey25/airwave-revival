@@ -1,5 +1,9 @@
 # Change log
 
+## [1.6.2](https://github.com/Majkey25/airwave-revival/releases/tag/v1.6.2) | 28 December 2026
+
+* **Desktop GPX export** | Long trips convert faster and use less memory. The GPX format and Android apps are unchanged.
+
 ## [1.6.1](https://github.com/Majkey25/airwave-revival/releases/tag/v1.6.1) | 27 December 2026
 
 * **Desktop GPX export** | If a write fails, the exporter removes its incomplete file so you can free space and retry. Existing exports and the Android apps are unchanged.
